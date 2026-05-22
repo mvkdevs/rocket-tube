@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '@/lib/auth';
 
 const navItems = [
   { href: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
@@ -9,11 +10,16 @@ const navItems = [
   { href: '/mission-queue', icon: 'rocket_launch', label: 'Mission Queue' },
   { href: '/editor', icon: 'grid_view', label: 'Editor Grid' },
   { href: '/wizard', icon: 'magic_button', label: 'Setup Wizard' },
-  { href: '/settings', icon: 'settings', label: 'Settings' },
+  { href: '/settings', icon: 'settings', label: 'Configurações' },
 ];
 
 export default function SideNav() {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
+
+  const initials = user?.name
+    ? user.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
+    : '??';
 
   return (
     <aside className="w-64 h-full fixed left-0 top-0 bg-surface-dim flex flex-col py-6 px-4 z-50 border-r border-border-subtle">
@@ -50,25 +56,34 @@ export default function SideNav() {
       </nav>
 
       {/* System Load */}
-      <div className="mt-8 p-4 rounded-xl bg-surface-container-low border border-border-subtle">
+      <div className="p-4 rounded-xl bg-surface-container-low border border-border-subtle">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-mono text-text-muted">SYSTEM LOAD</span>
-          <span className="text-[11px] font-mono text-success">STABLE</span>
+          <span className="text-[11px] font-mono text-text-muted">SISTEMA</span>
+          <span className="text-[11px] font-mono text-success">ESTÁVEL</span>
         </div>
         <div className="w-full bg-surface-container-highest h-1 rounded-full overflow-hidden">
           <div className="bg-primary h-full" style={{ width: '42%' }} />
         </div>
       </div>
 
-      {/* User Card */}
-      <div className="mt-6 p-4 bg-surface-container rounded-xl border border-border-subtle">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-white font-bold text-sm">JD</div>
-          <div className="overflow-hidden">
-            <p className="text-sm font-bold text-on-surface truncate">John Doe</p>
-            <p className="text-[10px] font-mono text-primary uppercase tracking-wider">Premium Plan</p>
+      {/* User Card + Logout */}
+      <div className="mt-4 p-4 bg-surface-container rounded-xl border border-border-subtle">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-white font-bold text-sm">
+            {initials}
+          </div>
+          <div className="overflow-hidden flex-1 min-w-0">
+            <p className="text-sm font-bold text-on-surface truncate">{user?.name || 'Usuário'}</p>
+            <p className="text-[10px] font-mono text-primary uppercase tracking-wider">Plano Premium</p>
           </div>
         </div>
+        <button
+          onClick={logout}
+          className="w-full flex items-center justify-center gap-2 py-2 rounded-lg text-sm text-text-muted hover:text-error hover:bg-error/10 transition-all border border-transparent hover:border-error/20"
+        >
+          <span className="material-symbols-outlined text-sm">logout</span>
+          Sair
+        </button>
       </div>
     </aside>
   );
