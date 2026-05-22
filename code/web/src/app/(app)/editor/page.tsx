@@ -88,30 +88,30 @@ export default function EditorPage() {
             <div className="h-8 w-[1px] bg-border-subtle mx-2" />
             <button className="flex items-center gap-2 px-3 py-1.5 bg-surface-card border border-border-subtle rounded text-sm hover:border-primary transition-colors">
               <span className="material-symbols-outlined text-sm">filter_alt</span>
-              Filters
+              Filtros
             </button>
             <button className="flex items-center gap-2 px-3 py-1.5 bg-surface-card border border-border-subtle rounded text-sm hover:border-primary transition-colors">
               <span className="material-symbols-outlined text-sm">sort</span>
-              Sort
+              Ordenar
             </button>
           </div>
           <div className="flex items-center gap-2 bg-surface-container p-1 rounded-lg border border-border-subtle shadow-lg">
             <button className="px-4 py-1.5 text-sm font-medium hover:bg-surface-container-highest rounded transition-all flex items-center gap-2">
               <span className="material-symbols-outlined text-sm">find_replace</span>
-              Find &amp; Replace
+              Localizar &amp; Substituir
             </button>
             <button className="px-4 py-1.5 text-sm font-medium hover:bg-surface-container-highest rounded transition-all flex items-center gap-2">
               <span className="material-symbols-outlined text-sm">category</span>
-              Set Category
+              Definir Categoria
             </button>
             <button className="px-4 py-1.5 text-sm font-medium hover:bg-surface-container-highest rounded transition-all flex items-center gap-2">
               <span className="material-symbols-outlined text-sm">calendar_month</span>
-              Schedule All
+              Agendar Todos
             </button>
             <div className="w-[1px] h-6 bg-border-subtle mx-1" />
             <button className="px-4 py-1.5 text-sm font-bold bg-primary text-on-primary rounded hover:bg-rocket-red-hover transition-all flex items-center gap-2">
               <span className="material-symbols-outlined text-sm">check_circle</span>
-              Apply to Selected
+              Aplicar aos Selecionados
             </button>
           </div>
         </div>
@@ -138,13 +138,13 @@ export default function EditorPage() {
                     onChange={selectAll}
                   />
                 </div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Thumbnail &amp; Title</div>
+                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Miniatura &amp; Título</div>
                 <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Tags</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Description</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Category</div>
+                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Descrição</div>
+                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Categoria</div>
                 <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Status</div>
                 <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Torna Público Em:</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider text-center">Actions</div>
+                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider text-center">Ações</div>
               </div>
 
               {/* Rows */}
@@ -191,8 +191,22 @@ export default function EditorPage() {
                         />
                       </div>
                       <div className={`p-3 border-r border-border-subtle flex items-center ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
+                        <select
+                          className="w-full bg-surface-dim border-border-subtle rounded text-xs py-1 focus:ring-primary"
+                          defaultValue=""
+                          onChange={() => markModified(video.id)}
+                        >
+                          <option value="">Sem categoria</option>
+                          <option value="gaming">Games</option>
+                          <option value="technology">Tecnologia</option>
+                          <option value="entertainment">Entretenimento</option>
+                          <option value="education">Educação</option>
+                          <option value="music">Música</option>
+                        </select>
+                      </div>
+                      <div className={`p-3 border-r border-border-subtle flex items-center ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
                         <span className={`px-2 py-1 text-[10px] font-bold rounded uppercase tracking-wider ${statusBadge(video.status)}`}>
-                          {video.status === 'draft' ? 'Draft' : video.status === 'queued' ? 'Queued' : video.status === 'uploaded' || video.status === 'ready' ? 'Ready' : video.status === 'scheduled' ? 'Scheduled' : video.status}
+                          {video.status === 'draft' ? 'Rascunho' : video.status === 'queued' ? 'Na Fila' : video.status === 'uploaded' || video.status === 'ready' ? 'Pronto' : video.status === 'scheduled' ? 'Agendado' : video.status === 'failed' ? 'Falhou' : video.status}
                         </span>
                       </div>
                       <div className={`p-3 border-r border-border-subtle flex items-center ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
@@ -221,13 +235,13 @@ export default function EditorPage() {
           {/* Footer */}
           <footer className="h-14 bg-surface-container border-t border-border-subtle px-6 flex items-center justify-between">
             <div className="flex items-center gap-4 text-xs font-mono text-text-muted">
-              <span>Showing {videos.length} of {videos.length} videos</span>
+              <span>Exibindo {videos.length} de {videos.length} vídeos</span>
               <span className="w-[1px] h-4 bg-border-subtle" />
-              <span className="text-primary">{selected.length} selected</span>
+              <span className="text-primary">{selected.length} selecionados</span>
               {modified.size > 0 && (
                 <>
                   <span className="w-[1px] h-4 bg-border-subtle" />
-                  <span className="text-warning">{modified.size} modified</span>
+                  <span className="text-warning">{modified.size} modificados</span>
                 </>
               )}
             </div>
@@ -251,7 +265,7 @@ export default function EditorPage() {
         <div className="fixed bottom-8 right-8 z-50">
           <button className="group flex items-center gap-3 bg-primary text-on-primary font-bold px-6 py-4 rounded-full shadow-2xl hover:bg-rocket-red-hover active:scale-95 transition-all">
             <span className="material-symbols-outlined">save</span>
-            <span>Save All Changes</span>
+            <span>Salvar Alterações</span>
             <span className="bg-white/20 text-[10px] px-2 py-0.5 rounded-full">{modified.size}</span>
           </button>
         </div>
