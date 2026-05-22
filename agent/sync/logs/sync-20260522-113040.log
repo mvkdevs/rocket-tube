@@ -1,0 +1,19 @@
+[11:30:40] ==========================================
+[11:30:40] RocketTube Sync - Started at 2026-05-22 11:30:40
+[11:30:40] Config: D:\DevExperiences\RocketTube\agent\sync\sync-config.json
+[11:30:40] Direction: all
+[11:30:40] ==========================================
+[11:30:41] --- Processing: Contexto da sessão atual do agente (local-to-vault) ---
+[11:30:41] SYNCED: session-context.md -> D:\DevExperiences\MvK Brain\IA Software House Builder\MvK Devs\Projects\RocketTube\agent-memory.md
+[11:30:41] --- Processing: Registro de decisões arquiteturais (ADRs) (bidirectional) ---
+[11:30:41] SYNCED: decisions-log.md -> D:\DevExperiences\MvK Brain\IA Software House Builder\MvK Devs\Projects\RocketTube\decisions-log.md
+[11:30:41] OK: Files identical: decisions-log.md
+[11:30:41] --- Processing: Snapshot do estado do projeto (local-to-vault) ---
+[11:30:41] SYNCED: project-state.md -> D:\DevExperiences\MvK Brain\IA Software House Builder\MvK Devs\Projects\RocketTube\project-state.md
+[11:30:41] --- Processing: Índice de referências ao vault (local-to-vault) ---
+[11:30:41] SYNCED: mvk-brain.md -> D:\DevExperiences\MvK Brain\IA Software House Builder\MvK Devs\Projects\RocketTube\mvk-brain-references.md
+[11:30:41] ==========================================
+[11:30:41] Sync completed at 2026-05-22 11:30:41
+[11:30:41] Files processed: 4 | Errors: 0
+[11:30:41] Log saved to: D:\DevExperiences\RocketTube\agent\sync\logs\sync-20260522-113040.log
+[11:30:41] ==========================================

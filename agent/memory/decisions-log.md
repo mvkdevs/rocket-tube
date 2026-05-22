@@ -1,0 +1,107 @@
+# Decisions Log - RocketTube
+
+> Architecture Decision Records (ADR) do projeto
+> Sync com: `D:\DevExperiences\MvK Brain\IA Software House Builder\MvK Devs\Projects\RocketTube\`
+
+---
+
+## ADR-001: Stack Tecnológica
+
+| Campo | Valor |
+|-------|-------|
+| **Data** | 2026-05-22 |
+| **Decisão** | NestJS + Next.js + Supabase + BullMQ |
+| **Status** | ✅ Aceita |
+
+**Contexto:** Projeto precisa de backend robusto com fila de processamento, frontend moderno e banco gerenciado.
+
+**Opções consideradas:**
+- Django + React (rejeitado: equipe MvK tem mais expertise em Node.js)
+- FastAPI + Vue (rejeitado: ecossistema NestJS/Next.js mais maduro para o caso)
+- NestJS + Next.js + Supabase (escolhido)
+
+**Consequências:**
+- Dependência de Redis para BullMQ
+- Node.js runtime
+- Supabase abstrai PostgreSQL, RLS e Storage
+
+---
+
+## ADR-002: Modelo BYOK (Bring Your Own Key)
+
+| Campo | Valor |
+|-------|-------|
+| **Data** | 2026-05-22 |
+| **Decisão** | Cada usuário fornece própria YouTube API Key |
+| **Status** | ✅ Aceita |
+
+**Contexto:** YouTube Data API tem limite de 10.000 unidades de cota/dia (~6 uploads). Com chave central, escalar seria inviável.
+
+**Opções consideradas:**
+- Chave centralizada (rejeitado: gargalo de cota)
+- BYOK (escolhido: escala horizontalmente com cada usuário)
+
+**Consequências:**
+- Necessário Setup Wizard para cadastro de chave
+- Validação de chave contra YouTube API
+- Criptografia das chaves no banco
+
+---
+
+## ADR-003: Supabase Storage com Signed URLs
+
+| Campo | Valor |
+|-------|-------|
+| **Data** | 2026-05-22 |
+| **Decisão** | Upload direto do navegador via Signed URLs |
+| **Status** | ✅ Aceita |
+
+**Contexto:** Evitar que o backend seja intermediário no upload de arquivos grandes (vídeos).
+
+**Consequências:**
+- Menor consumo de banda no servidor
+- Maior segurança (credenciais nunca expostas)
+- Política de expurgo necessária para gerenciar storage
+
+---
+
+## ADR-004: Estrutura de Documentação
+
+| Campo | Valor |
+|-------|-------|
+| **Data** | 2026-05-22 |
+| **Decisão** | Documentação no MvK Brain vault + agente local sincronizado |
+| **Status** | ✅ Aceita |
+
+**Contexto:** Centralizar docs no ecossistema MvK Brain mantendo contexto local no projeto.
+
+**Consequências:**
+- Script de sync necessário (sync-vault.ps1)
+- Vault como source of truth
+- Cópia local para contexto rápido do agente
+
+---
+
+## ADR-005: Sincronização PowerShell
+
+| Campo | Valor |
+|-------|-------|
+| **Data** | 2026-05-22 |
+| **Decisão** | Script PowerShell manual para sync local ↔ vault |
+| **Status** | ✅ Aceita |
+
+**Contexto:** Necessário manter consistência entre arquivos locais do projeto e o vault do MvK Brain.
+
+**Opções consideradas:**
+- Symlinks do Windows (rejeitado: requer admin, complexo)
+- Python watchdog (rejeitado: dependência adicional)
+- PowerShell manual (escolhido: zero dependências, controle explícito)
+
+**Consequências:**
+- Sync manual via comando
+- Log de sync para auditoria
+- Mapeamento configurável via JSON
+
+---
+
+*Registro iniciado em: 2026-05-22*

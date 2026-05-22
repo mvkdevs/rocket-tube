@@ -1,0 +1,60 @@
+{
+  "project": "RocketTube",
+  "vaultRoot": "D:\\DevExperiences\\MvK Brain\\IA Software House Builder\\MvK Devs\\Projects\\RocketTube",
+  "localRoot": "D:\\DevExperiences\\RocketTube",
+  "syncLogDir": "agent\\sync\\logs",
+  "mappings": [
+    {
+      "local": "agent\\memory\\session-context.md",
+      "vault": "agent-memory.md",
+      "direction": "local-to-vault",
+      "description": "Contexto da sessão atual do agente"
+    },
+    {
+      "local": "agent\\memory\\decisions-log.md",
+      "vault": "decisions-log.md",
+      "direction": "bidirectional",
+      "description": "Registro de decisões arquiteturais (ADRs)"
+    },
+    {
+      "local": "agent\\memory\\project-state.md",
+      "vault": "project-state.md",
+      "direction": "local-to-vault",
+      "description": "Snapshot do estado do projeto"
+    },
+    {
+      "local": "agent\\references\\mvk-brain.md",
+      "vault": "mvk-brain-references.md",
+      "direction": "local-to-vault",
+      "description": "Índice de referências ao vault"
+    },
+    {
+      "local": "mvkBrain\\identidade-visual.md",
+      "vault": "identidade-visual.md",
+      "direction": "bidirectional",
+      "description": "Guia de identidade visual"
+    },
+    {
+      "local": "RocketTube - Indice.md",
+      "vault": "RocketTube - Indice.md",
+      "direction": "bidirectional",
+      "description": "Índice navegável"
+    },
+    {
+      "local": "roadmap\\backlog.md",
+      "vault": "backlog.md",
+      "direction": "bidirectional",
+      "description": "Backlog completo fase por fase"
+    },
+    {
+      "local": "roadmap\\todo.md",
+      "vault": "todo.md",
+      "direction": "bidirectional",
+      "description": "TODO da fase atual"
+    }
+  ],
+  "ignorePatterns": [
+    "*.log",
+    "logs\\*"
+  ]
+}
