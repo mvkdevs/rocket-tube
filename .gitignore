@@ -4,6 +4,7 @@ dist
 .next
 *.tsbuildinfo
 *.db
+uploads/
 *.env
 *.env.local
 .env.*.local
