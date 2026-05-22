@@ -16,10 +16,9 @@ import { diskStorage } from 'multer';
 import type { Response } from 'express';
 import { extname, join } from 'path';
 import { VideosService } from './videos.service';
-import { CreateVideoDto, UpdateVideoDto } from './dto/video.dto';
+import { CreateVideoDto, UpdateVideoDto, BatchCreateDto, BatchUpdateDto } from './dto/video.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-
 
 @Controller('videos')
 @UseGuards(JwtAuthGuard)
@@ -32,6 +31,22 @@ export class VideosController {
     @Body() dto: CreateVideoDto,
   ) {
     return this.videosService.create(user.id, dto);
+  }
+
+  @Post('batch')
+  batchCreate(
+    @CurrentUser() user: { id: string },
+    @Body() dto: BatchCreateDto,
+  ) {
+    return this.videosService.batchCreate(user.id, dto);
+  }
+
+  @Patch('batch')
+  batchUpdate(
+    @CurrentUser() user: { id: string },
+    @Body() dto: BatchUpdateDto,
+  ) {
+    return this.videosService.batchUpdate(user.id, dto);
   }
 
   @Get()

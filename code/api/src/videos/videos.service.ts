@@ -6,7 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Video, VideoStatus } from '../entities/video.entity';
-import { CreateVideoDto, UpdateVideoDto } from './dto/video.dto';
+import { CreateVideoDto, UpdateVideoDto, BatchCreateDto, BatchUpdateDto } from './dto/video.dto';
 import * as fs from 'fs/promises';
 
 @Injectable()
@@ -92,6 +92,41 @@ export class VideosService {
     video.status = VideoStatus.QUEUED;
 
     return this.videoRepository.save(video);
+  }
+
+  async batchCreate(userId: string, dto: BatchCreateDto): Promise<Video[]> {
+    const videos = dto.videos.map((v) =>
+      this.videoRepository.create({
+        userId,
+        title: v.title,
+        description: v.description ?? '',
+        tags: v.tags ?? [],
+        status: VideoStatus.DRAFT,
+        scheduledAt: v.scheduledAt ? new Date(v.scheduledAt) : undefined,
+      }),
+    );
+    return this.videoRepository.save(videos);
+  }
+
+  async batchUpdate(userId: string, dto: BatchUpdateDto): Promise<Video[]> {
+    const ids = dto.videos.map((v) => v.id);
+    const existing = await this.videoRepository.find({
+      where: ids.map((id) => ({ id, userId })),
+    });
+
+    const updated = existing.map((video) => {
+      const update = dto.videos.find((v) => v.id === video.id);
+      if (update) {
+        Object.assign(video, {
+          title: update.title ?? video.title,
+          description: update.description ?? video.description,
+          tags: update.tags ?? video.tags,
+        });
+      }
+      return video;
+    });
+
+    return this.videoRepository.save(updated);
   }
 
   async getSignedUrl(id: string, userId: string): Promise<{ url: string }> {

@@ -4,6 +4,7 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { VideosModule } from './videos/videos.module';
+import { ScheduleModule } from './schedule/schedule.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -14,6 +15,7 @@ import { AppService } from './app.service';
     AuthModule,
     ApiKeysModule,
     VideosModule,
+    ScheduleModule,
   ],
   controllers: [AppController],
   providers: [AppService],

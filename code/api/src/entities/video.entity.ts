@@ -11,6 +11,8 @@ export enum VideoStatus {
   QUEUED = 'queued',
   UPLOADING = 'uploading',
   PROCESSING = 'processing',
+  READY = 'ready',
+  SCHEDULED = 'scheduled',
   COMPLETED = 'completed',
   FAILED = 'failed',
 }

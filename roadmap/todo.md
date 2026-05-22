@@ -45,7 +45,7 @@
 | # | Tarefa | Status | Início | Término | Commit | Obs |
 |---|--------|--------|--------|---------|--------|-----|
 | 2.1 | Scaffold Next.js 16 App Router + shadcn/ui v4 | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 12:53:00 | `a19b1cc` | |
-| 2.2 | Auth context + Google OAuth (lazy init, JWT) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` | 🔧 Exige `GOOGLE_CLIENT_SECRET` no backend |
+| 2.2 | Auth context + Google OAuth (lazy init, JWT) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:45:00 | `a19b1cc` + `5bd0ace` | Login funcional com PKCE + GOOGLE_CLIENT_SECRET |
 | 2.3 | API client + pages (login, dashboard, api-keys, upload) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` | |
 | 2.4 | Design system CSS vars (Rocket Red, Blast Orange, Cosmic Purple) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` | |
 | 2.5 | Setup Wizard (tutorial + formulário API Key) | Pendente | — | — | — | |

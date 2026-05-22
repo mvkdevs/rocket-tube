@@ -5,11 +5,13 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Rocket, LogOut, Key, Upload, LayoutDashboard } from 'lucide-react';
+import { Rocket, LogOut, Key, Upload, LayoutDashboard, FileEdit, Calendar } from 'lucide-react';
 
 const navLinks = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/upload', label: 'Upload', icon: Upload },
+  { href: '/editor', label: 'Edição', icon: FileEdit },
+  { href: '/schedule', label: 'Agendar', icon: Calendar },
   { href: '/api-keys', label: 'API Keys', icon: Key },
 ];
 

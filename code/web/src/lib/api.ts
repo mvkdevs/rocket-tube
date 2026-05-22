@@ -89,15 +89,51 @@ export const api = {
   videos: {
     list() {
       return request<Array<{
-        id: string; title: string; status: string; filename: string | null;
-        fileSize: number | null; scheduledAt: string | null; createdAt: string;
+        id: string; title: string; description: string; tags: string[];
+        status: string; filename: string | null; fileSize: number | null;
+        mimeType: string | null; scheduledAt: string | null;
+        uploadedAt: string | null; createdAt: string; updatedAt: string;
       }>>('/videos');
     },
     create(data: { title: string; description?: string; tags?: string[]; scheduledAt?: string }) {
       return request<{ id: string }>('/videos', { method: 'POST', body: JSON.stringify(data) });
     },
+    update(id: string, data: { title?: string; description?: string; tags?: string[] }) {
+      return request<{ id: string }>(`/videos/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+    },
     remove(id: string) {
       return request<void>(`/videos/${id}`, { method: 'DELETE' });
+    },
+    batchCreate(videos: Array<{ title: string; description?: string; tags?: string[] }>) {
+      return request<Array<{ id: string; title: string }>>('/videos/batch', { method: 'POST', body: JSON.stringify({ videos }) });
+    },
+    batchUpdate(videos: Array<{ id: string; title?: string; description?: string; tags?: string[] }>) {
+      return request<Array<{ id: string; title: string }>>('/videos/batch', { method: 'PATCH', body: JSON.stringify({ videos }) });
+    },
+  },
+  schedule: {
+    list() {
+      return request<Array<{
+        id: string; name: string; frequency: string;
+        weekDays: string | null; intervalDays: number | null;
+        time: string; timezone: string; isActive: boolean;
+        createdAt: string;
+      }>>('/schedule-rules');
+    },
+    create(data: { name: string; frequency: string; weekDays?: string; intervalDays?: number; time: string; timezone?: string }) {
+      return request<{ id: string }>('/schedule-rules', { method: 'POST', body: JSON.stringify(data) });
+    },
+    update(id: string, data: { name?: string; frequency?: string; weekDays?: string; intervalDays?: number; time?: string; isActive?: boolean }) {
+      return request<{ id: string }>(`/schedule-rules/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+    },
+    remove(id: string) {
+      return request<void>(`/schedule-rules/${id}`, { method: 'DELETE' });
+    },
+    apply(id: string, count?: number) {
+      return request<Array<{ id: string; title: string; scheduledAt: string; status: string }>>(`/schedule-rules/${id}/apply`, { method: 'POST', body: JSON.stringify({ count }) });
+    },
+    timeline() {
+      return request<Array<{ date: string; videos: Array<{ id: string; title: string; status: string; scheduledAt: string }> }>>('/schedule-rules/timeline');
     },
   },
 };

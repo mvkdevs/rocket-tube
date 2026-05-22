@@ -11,8 +11,8 @@
 |-------|-------|
 | **Data** | 22/05/2026 - 13:30 |
 | **Agente** | OpenCode |
-| **Foco** | Fase 2 ativa — App Web Dashboard |
-| **Próximo passo** | Configurar GOOGLE_CLIENT_SECRET e testar login OAuth |
+| **Foco** | Fase 2 — Upload multi-arquivo + Edição + Agendamento |
+| **Próximo passo** | Setup Wizard (Fase 2.5) ou testes E2E (Fase 2.9) |
 
 ---
 
@@ -44,12 +44,22 @@
 
 ---
 
-## Google Auth State
+## Últimas Features Implementadas
+
+- **Multi-file upload** — drag & drop múltiplos arquivos, fila com progresso, edição de título por arquivo
+- **Grade de Edição** — `/editor` com edição inline de título/descrição/tags, save em lote `PATCH /videos/batch`
+- **Agendamento** — `/schedule` com regras (daily/weekly/weekdays/interval), `POST /schedule-rules/:id/apply`, timeline de 30 dias
+- **ScheduleRule entity** — `schedule_rules` tabela com CRUD completo
+- **Dashboard** — cards com contadores (total, prontos, agendados, API Keys) + ações rápidas
+- **Header** — links para Edição e Agendar adicionados na navegação
+- **Visual identity** — dark mode já ativo, cores Rocket Red / Blast Orange / Cosmic Purple nas variáveis CSS, badges com cores por status
+
+---
+
+## Google Auth State ✅ FUNCIONAL
 
 - Fluxo atual: `initCodeClient` (PKCE) → `POST /api/auth/google/code` → JWT
-- Backend precisa de `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` em `code/api/.env`
-- Frontend precisa de `NEXT_PUBLIC_GOOGLE_CLIENT_ID` em `code/web/.env`
-- Erro atual: `invalid_request: client_secret is missing` — falta o secret no .env
+- Login com Google está destravado e funcional
 - OAuth redirect URI: `postmessage` (popup mode, sem redirect explícito)
 
 ---
