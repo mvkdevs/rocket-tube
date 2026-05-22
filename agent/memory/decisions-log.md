@@ -104,4 +104,50 @@
 
 ---
 
+## ADR-006: Google OAuth com PKCE (initCodeClient)
+
+| Campo | Valor |
+|-------|-------|
+| **Data** | 22/05/2026 |
+| **Decisão** | Usar `google.accounts.oauth2.initCodeClient` (PKCE) em vez de One Tap ou initTokenClient |
+| **Status** | ✅ Aceita |
+
+**Contexto:** One Tap (FedCM) retornava 403 no `gsi/status` devido a bloqueio de cookies de terceiro. `initTokenClient` não retornava `id_token` para web apps, apenas `access_token`.
+
+**Opções consideradas:**
+- One Tap (`google.accounts.id.prompt()`) — rejeitado: FedCM bloqueado pelo browser
+- `initTokenClient` (implicit grant) — rejeitado: não retornava `id_token`
+- `initCodeClient` (PKCE auth code) — escolhido: fluxo moderno, retorna código que o backend troca por tokens
+
+**Consequências:**
+- Backend precisa de `GOOGLE_CLIENT_SECRET` para trocar o code
+- `redirect_uri` configurado como `postmessage` (popup mode)
+- Frontend manda `{ code }` para `POST /api/auth/google/code`
+- Backend usa `google-auth-library` para exchange
+
+---
+
+## ADR-007: TypeORM 1.0.0 + SQLite para desenvolvimento
+
+| Campo | Valor |
+|-------|-------|
+| **Data** | 22/05/2026 |
+| **Decisão** | TypeORM 1.0.0 com SQLite em dev; PostgreSQL em produção adiado |
+| **Status** | ✅ Aceita |
+
+**Contexto:** TypeORM 1.0.0 tem breaking changes na API de `Repository.create()`. SQLite é suficiente para validação funcional inicial.
+
+**Opções consideradas:**
+- Prisma ORM — rejeitado: adiado junto com Supabase
+- TypeORM 0.3.x + SQLite — rejeitado: TypeORM 1.0.0 já instalado pelo NestJS
+- TypeORM 1.0.0 + SQLite — escolhido: zero-config, funcional
+
+**Consequências:**
+- `create()` recebe `DeepPartial<T>` mas com overloads diferentes de 0.3.x
+- Solução: usar `new User()` + `save()` em vez de `create()`
+- DB fica em `code/api/data/rocket-tube.db`
+- Futuramente: migrar para PostgreSQL com migrations
+
+---
+
 *Registro iniciado em: 2026-05-22*

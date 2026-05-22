@@ -9,10 +9,10 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Data** | 2026-05-22 |
+| **Data** | 22/05/2026 - 13:30 |
 | **Agente** | OpenCode |
-| **Foco** | Fase 0 concluída — Setup do Monorepo |
-| **Próximo passo** | Fase 1: API — Scaffold NestJS |
+| **Foco** | Fase 2 ativa — App Web Dashboard |
+| **Próximo passo** | Configurar GOOGLE_CLIENT_SECRET e testar login OAuth |
 
 ---
 
@@ -20,71 +20,37 @@
 
 | Aspecto | Status |
 |---------|--------|
-| **Stack** | NestJS + Next.js + Supabase + BullMQ |
-| **Fase** | Planejamento (Pré-desenvolvimento) |
-| **Docs criados** | project-profile, docs, roadmap, índice, TODO, agent-memory |
-| **Estrutura agent/** | Criada com memory, references, sync, rules |
+| **Fase 0 (Setup Monorepo)** | ✅ Concluída (`023124a`) |
+| **Fase 1 (API NestJS)** | ✅ Concluída (`7231862` → `4299b2d`) |
+| **Fase 2 (App Web Next.js)** | 🟡 Ativa (4/9 tasks, `a19b1cc` → `5bd0ace`) |
+| **Fase 3 (Landing Page)** | ⏳ Pendente |
 
 ---
 
-## Arquivos Criados nesta Sessão
+## Últimos Commits
 
-### Parte 1: Estrutura Inicial
-- [x] `project-profile.md` — Stack, skills, agentes, restrições
-- [x] `documentacao_geral.md` — Visão de negócio
-- [x] `documentacao_tecnica.md` — Arquitetura técnica
-- [x] `roadmap.md` — Roadmap completo
-- [x] `RocketTube - Indice.md` — Índice navegável
-- [x] `TODO.md` — Checklist de tarefas
-- [x] `agent-memory.md` — Persistência de contexto
-- [x] `agent/memory/session-context.md` — Este arquivo
-- [x] `agent/memory/decisions-log.md` — ADRs
-- [x] `agent/memory/project-state.md` — Estado do projeto
-- [x] `agent/references/mvk-brain.md` — Referências ao vault
-- [x] `agent/sync/sync-config.json` — Config de sync
-- [x] `agent/sync/sync-vault.ps1` — Script de sincronização
-- [x] `agent/rules/GEMINI.md` — Regras do agente
-- [x] `agent/AGENTS.md` — Instruções do agente
+| Commit | Descrição |
+|--------|-----------|
+| `5bd0ace` | fix: migrar Google Auth de One Tap para fluxo OAuth com PKCE |
+| `093cb80` | fix: migrar Google Auth de One Tap para OAuth popup |
+| `a19b1cc` | feat: Fase 2 - App Web Dashboard (Next.js + shadcn/ui) |
+| `9731161` | docs: formato dd/MM/aaaa - hh:mm:ss + adiar 1.9 e 1.10 |
+| `c1f36d7` | docs: sincronizar backlog e todo com timestamps |
+| `4299b2d` | feat: modulo Videos (CRUD + upload + signed-urls) |
+| `3ff2e27` | feat: modulo Auth, API Keys (BYOK) e TypeORM |
+| `7231862` | feat: scaffold NestJS API em code/api |
+| `b57d1ee` | refactor: agrupar codigo em code/ |
+| `023124a` | feat: setup monorepo + Turborepo |
 
-### Parte 2: Pastas + Design + Plano de Execução
-- [x] `code/landing/` — Pasta criada
-- [x] `code/web/` — Pasta criada
-- [x] `code/api/` — Pasta criada
-- [x] `mvkBrain/identidade-visual.md` — Design system completo
-- [x] `code/landing/plano-de-execucao.md` — Plano landing + app + api
-- [x] `mvkBrain/identidade-visual.md` — tbm no vault
-- [x] `plano-de-execucao.md` — tbm no vault
-- [x] `RocketTube - Indice.md` — Atualizado com novos links
-- [x] `sync-config.json` — Atualizado com novos mapeamentos
-- [x] Sync vault executado — 8 arquivos, 0 erros
+---
 
-### Mudanças nesta sessão
-- [x] Repriorizado: Landing Page agora é **Fase 3** (última)
-- [x] API passa a ser **Fase 1** (primeira)
-- [x] App Web passa a ser **Fase 2**
-- [x] `plano-de-execucao.md` — Atualizado com nova ordem + rationale
-- [x] `roadmap.md` — Adicionado "Ordem de build" em cada fase
-- [x] Sync vault executado — múltiplos syncs, 0 erros
+## Google Auth State
 
-### Sessão atual — Reorganização para `code/` + Fase 0 completa ✅
-- [x] `apps/`, `api/`, `app_web/`, `landing_page/` removidos
-- [x] `code/` criado com `api/`, `web/`, `landing/`
-- [x] `pnpm-workspace.yaml` atualizado: `apps/*` → `code/*`
-- [x] AGENTS.md, RocketTube - Indice.md, backlog.md, todo.md, session-context.md atualizados
-- [x] Git commit de reorganização realizado
-
-### Sessão anterior — Setup do Monorepo ✅
-- [x] pnpm 11.2.2 instalado globalmente
-- [x] `pnpm init` no projeto root
-- [x] `pnpm-workspace.yaml` com `packages/*` e `code/*`
-- [x] `turbo.json` com pipeline dev/build/lint/test
-- [x] `packages/config/` — tsconfig.base.json + eslint-preset.js
-- [x] `packages/shared/` — tipos YouTube API, Video, Channel, Queue, Dashboard
-- [x] `packages/ui/` — cn utility com tailwind-merge + clsx
-- [x] `.gitignore`, `.prettierignore` criados
-- [x] Git init + commit: `023124a` — "feat: setup monorepo com Turborepo + pacotes shared/ui"
-- [x] `roadmap/todo.md` — Fase 0 concluída, Fase 1 ativa
-- [x] Sync vault executado — 8 arquivos, 0 erros
+- Fluxo atual: `initCodeClient` (PKCE) → `POST /api/auth/google/code` → JWT
+- Backend precisa de `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` em `code/api/.env`
+- Frontend precisa de `NEXT_PUBLIC_GOOGLE_CLIENT_ID` em `code/web/.env`
+- Erro atual: `invalid_request: client_secret is missing` — falta o secret no .env
+- OAuth redirect URI: `postmessage` (popup mode, sem redirect explícito)
 
 ---
 
@@ -100,4 +66,4 @@ type agent\memory\project-state.md
 
 ---
 
-*Última atualização: 2026-05-22*
+*Última atualização: 22/05/2026 - 13:30:00*

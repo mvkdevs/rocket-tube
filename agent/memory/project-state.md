@@ -1,36 +1,29 @@
 # Project State - RocketTube
 
 > Snapshot do estado atual do projeto
-> Sync com: `D:\DevExperiences\MvK Brain\IA Software House Builder\MvK Devs\Projects\RocketTube\`
+> Sync com: `D:\DevExperiences\MvK Brain\IA Software House Builder\MvK Devs\Projects\RocketTube\project-state.md`
 
 ---
 
-## Fase Atual: Planejamento
+## Fase Atual: App Web Dashboard (Fase 2)
 
-### Documentação
-- [x] Extrair conteúdo dos .docx da pasta Docs/
-- [x] Criar project-profile.md
-- [x] Criar documentacao_geral.md
-- [x] Criar documentacao_tecnica.md
-- [x] Criar roadmap.md
-- [x] Criar RocketTube - Indice.md
-- [x] Criar TODO.md
-- [x] Criar agent-memory.md
-- [x] Criar estrutura agent/ (memory, references, sync, rules, AGENTS.md)
+### Fase 1 — API (NestJS) ✅ Concluída
+- [x] Scaffold NestJS em `code/api/` (commit `7231862`)
+- [x] Auth Module: Google OAuth + JWT guard + PKCE flow (commits `3ff2e27`, `5bd0ace`)
+- [x] API Keys Module: BYOK com AES-256-GCM + validação YouTube (commit `3ff2e27`)
+- [x] TypeORM + SQLite config (entidades User, ApiKey, Video) (commit `3ff2e27`)
+- [x] Videos Module: CRUD + upload multer + file serve (commit `4299b2d`)
 
-### Setup Técnico
-- [ ] Iniciar projeto NestJS (`nest new rocket-tube-api`)
-- [ ] Iniciar projeto Next.js (`create-next-app rocket-tube-web`)
-- [ ] Configurar Supabase (projeto, schema inicial)
-- [ ] Configurar Redis (local/docker)
-- [ ] Configurar variáveis de ambiente
-
-### MVP - Fase 1
-- [ ] Implementar Google OAuth
-- [ ] Criar Setup Wizard
-- [ ] Implementar upload com Signed URLs
-- [ ] Configurar BullMQ Worker
-- [ ] Tratamento de quota BYOK
+### Fase 2 — App Web Dashboard (Next.js) 🟡 Em andamento
+- [x] Scaffold Next.js 16 App Router + shadcn/ui v4 (commit `a19b1cc`)
+- [x] Auth context + Google OAuth (lazy init, JWT) (commits `a19b1cc`, `5bd0ace`)
+- [x] API client + páginas (login, dashboard, api-keys, upload) (commit `a19b1cc`)
+- [x] Design system CSS variables (commit `a19b1cc`)
+- [ ] Setup Wizard
+- [ ] Grade de Edição (⭐)
+- [ ] Agendamento
+- [ ] Identidade visual completa
+- [ ] Testes E2E
 
 ---
 
@@ -38,11 +31,12 @@
 
 | Métrica | Valor |
 |---------|-------|
-| **Docs criados** | 8 (profile, geral, técnico, roadmap, índice, TODO, agent-memory, decisions-log) |
-| **Arquivos agent/** | 8 (session-context, decisions-log, project-state, mvk-brain, sync-config, sync-vault.ps1, GEMINI.md, AGENTS.md) |
-| **Total de arquivos** | 16 |
-| **Código escrito** | 0 linhas |
-| **Fase atual** | Planejamento (0%) |
+| **Commits** | 9 (de `023124a` a `5bd0ace`) |
+| **Arquivos de código** | ~50+ (API + Web + pacotes) |
+| **Código escrito** | ~3k+ linhas (TypeScript) |
+| **Fase atual** | Fase 2 — App Web Dashboard (~44%) |
+| **Pacotes** | api, web, shared, ui, config |
+| **DB** | SQLite (`code/api/data/rocket-tube.db`) |
 
 ---
 
@@ -50,10 +44,10 @@
 
 | Risco | Impacto | Mitigação |
 |-------|---------|-----------|
-| Dependência de Redis | Alto | Usar Docker Compose para desenvolvimento |
-| Cota YouTube API | Médio | BYOK elimina gargalo, mas validação é crítica |
-| Segurança de chaves | Alto | Criptografia AES-256 + RLS obrigatório |
+| Google OAuth 403 sem GOOGLE_CLIENT_SECRET | Alto | Adicionar secret no .env da API |
+| Dependência de Redis/BullMQ adiada | Médio | Upload manual por enquanto |
+| Cota YouTube API por usuário | Médio | BYOK resolve, mas validação é crítica |
 
 ---
 
-*Última atualização: 2026-05-22*
+*Última atualização: 22/05/2026 - 13:30:00*

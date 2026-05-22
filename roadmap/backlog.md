@@ -76,15 +76,15 @@ rocket-tube/
 ## Fase 1: API (NestJS + TypeORM + YouTube Data API)
 **Ordem de build:** 1º — Backend do sistema
 
-**Status:** 🟡 Ativa (fase atual)
+**Status:** ✅ Concluída
 
 ### Stack
 | Tecnologia | Uso |
 |------------|-----|
 | NestJS | Framework backend |
-| TypeORM + SQLite | ORM (dev); PostgreSQL em produção |
+| TypeORM 1.0.0 + SQLite | ORM (dev); PostgreSQL em produção |
 | YouTube Data API v3 | API externa |
-| JWT + Google OAuth | Autenticação |
+| JWT + Google OAuth | Autenticação (PKCE flow) |
 | AES-256-GCM | Criptografia BYOK |
 | ~~Supabase~~ | *(adiado)* |
 | ~~Prisma ORM~~ | *(adiado)* |
@@ -93,12 +93,12 @@ rocket-tube/
 ### Módulos
 ```
 api/src/
-├── auth/           # Google OAuth + JWT
-├── api-keys/       # BYOK (cadastro, validação, criptografia)
-├── videos/         # CRUD vídeos + Signed URLs
-├── queue/          # BullMQ worker + jobs (pendente)
-├── channels/       # Múltiplos canais do YouTube (pendente)
-└── dashboard/      # Métricas e status (pendente)
+├── auth/           # Google OAuth + JWT (POST /auth/google, POST /auth/google/code)
+├── api-keys/       # BYOK (CRUD, validação YouTube, criptografia AES-256-GCM)
+├── videos/         # CRUD vídeos + upload multer + file serve
+├── database/       # TypeORM SQLite config
+├── entities/       # User, ApiKey, Video
+└── common/         # CryptoService (encriptação)
 ```
 
 ### Tasks
@@ -108,10 +108,10 @@ api/src/
 | 1.2 | ~~Supabase~~ *(adiado)* | ⏳ | — | — | — |
 | 1.3 | ~~Prisma~~ *(adiado)* | ⏳ | — | — | — |
 | 1.4 | ~~Redis + BullMQ~~ *(adiado)* | ⏳ | — | — | — |
-| 1.5 | Módulo Auth (Google OAuth + JWT guard) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 12:08:17 | `3ff2e27` |
+| 1.5 | Módulo Auth (Google OAuth + JWT guard) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 13:27:00 | `3ff2e27` + `5bd0ace` |
 | 1.6 | Módulo API Keys (BYOK - criptografia + validação YouTube API) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 12:08:17 | `3ff2e27` |
-| 1.7 | TypeORM config (entidades prontas, DB inativo) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 12:08:17 | `3ff2e27` |
-| 1.8 | Módulo Videos (CRUD + Signed URLs) | ✅ | 22/05/2026 - 12:08:17 | 22/05/2026 - 12:12:47 | `4299b2d` |
+| 1.7 | TypeORM config (SQLite + entidades User/ApiKey/Video) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 12:08:17 | `3ff2e27` |
+| 1.8 | Módulo Videos (CRUD + upload multer + file serve) | ✅ | 22/05/2026 - 12:08:17 | 22/05/2026 - 12:12:47 | `4299b2d` |
 | 1.9 | ~~Módulo Queue (BullMQ)~~ *(adiado)* | ⏳ | — | — | — |
 | 1.10 | ~~Erro 403 + expurgo~~ *(adiado)* | ⏳ | — | — | — |
 | 1.11 | Testes unitários e de integração | Pendente | — | — | — |
@@ -127,40 +127,38 @@ api/src/
 ## Fase 2: App Web (Next.js + Dashboard)
 **Ordem de build:** 2º — O produto que o usuário vai usar
 
-**Status:** ⏳ Não iniciada
+**Status:** 🟡 Ativa (fase atual)
 
 ### Stack
 | Tecnologia | Uso |
 |------------|-----|
-| Next.js 15+ (App Router) | Framework |
-| shadcn/ui | Componentes |
+| Next.js 16.2.6 (App Router) | Framework |
+| shadcn/ui v4 (Base UI) | Componentes |
 | Tailwind CSS v4 | Estilização |
-| React Query | Cache e estado servidor |
-| Zustand | Estado global |
-| NextAuth.js | Autenticação |
+| Google Identity Services | OAuth (initCodeClient PKCE) |
+| JWT (via API) | Autenticação |
 
 ### Páginas
 ```
-web/app/
-├── auth/            # Login Google OAuth
-├── wizard/          # Setup Wizard (tutorial + API Key)
+code/web/src/app/
+├── page.tsx         # Login Google OAuth
 ├── dashboard/       # Status da fila, quota do dia
-├── upload/          # Drag & drop + progresso
-├── editor/          # Grade de edição em massa (⭐ feature principal)
-└── schedule/        # Agendamento em cascata
+├── api-keys/        # CRUD API Keys BYOK
+├── upload/          # Upload + metadados
+└── (pending)        # wizard, editor, schedule
 ```
 
 ### Tasks
 | # | Tarefa | Status | Início | Término | Commit |
 |---|--------|--------|--------|---------|--------|
-| 2.1 | `npx create-next-app@latest code/web` | Pendente | — | — | — |
-| 2.2 | Setup NextAuth.js (Google OAuth) | Pendente | — | — | — |
-| 2.3 | Setup Wizard (vídeo tutorial + formulário API Key) | Pendente | — | — | — |
-| 2.4 | Dashboard (status da fila, quota "4/6 usados hoje") | Pendente | — | — | — |
-| 2.5 | Upload page (drag & drop, progresso, Signed URLs) | Pendente | — | — | — |
+| 2.1 | Scaffold Next.js 16 + shadcn/ui v4 | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 12:53:00 | `a19b1cc` |
+| 2.2 | Auth context + Google OAuth (lazy init, JWT) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` + `5bd0ace` |
+| 2.3 | API client + pages (login, dashboard, api-keys, upload) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` |
+| 2.4 | Design system CSS vars (Rocket Red, Blast Orange, Cosmic Purple) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` |
+| 2.5 | Setup Wizard (tutorial + formulário API Key) | Pendente | — | — | — |
 | 2.6 | Grade de Edição (tabela editável: título, tags, descrição, capa) | Pendente | — | — | — |
 | 2.7 | Agendamento (regra "postar X a cada Y dias") | Pendente | — | — | — |
-| 2.8 | Aplicar identidade visual (dark mode dashboard) | Pendente | — | — | — |
+| 2.8 | Aplicar identidade visual completa (dark mode dashboard) | Pendente | — | — | — |
 | 2.9 | Testes E2E com Playwright | Pendente | — | — | — |
 
 ### Critérios de Sucesso
