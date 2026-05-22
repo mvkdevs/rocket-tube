@@ -56,8 +56,8 @@ MvK Devs\Projects\RocketTube\
 ```
 RocketTube/
 ├── api/                ← Backend NestJS (Fase 1)
-├── app_web/            ← Dashboard Next.js (Fase 2)
-├── landing_page/       ← Landing page (Fase 3)
+├── code/web/           ← Dashboard Next.js (Fase 2)
+├── code/landing/       ← Landing page (Fase 3)
 ├── roadmap/
 │   ├── backlog.md      ← Planejamento completo fase por fase
 │   └── todo.md         ← Tarefas da implementação atual

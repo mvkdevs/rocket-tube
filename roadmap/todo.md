@@ -1,36 +1,41 @@
 # TODO - RocketTube
 
 > Tarefas da fase de implementação atual
-> **Fase ativa:** Fase 0 — Setup do Monorepo
+> **Fase ativa:** Fase 1 — API (NestJS + Supabase + BullMQ)
 
 ---
 
-## Fase Atual: Setup do Monorepo
+## Fase Concluída: Setup do Monorepo ✅
 
-**Início:** —
-**Previsão de término:** —
-**Progresso:** 0% (0/5 tarefas)
+**Início:** 2026-05-22 | **Término:** 2026-05-22 | **Commit:** `023124a`
+
+- ✅ **0.1** Inicializar monorepo com Turborepo
+- ✅ **0.2** Configurar TypeScript compartilhado
+- ✅ **0.3** Configurar ESLint + Prettier
+- ✅ **0.4** Configurar pacote `shared` (tipos YouTube API)
+- ✅ **0.5** Configurar pacote `ui` (cn utility + tokens)
+
+---
+
+## Fase Atual: API (NestJS + Supabase + BullMQ)
+
+**Início:** 2026-05-22
+**Progresso:** 0% (0/11 tarefas)
 
 ### Tasks
 | # | Tarefa | Status | Início | Término | Commit |
 |---|--------|--------|--------|---------|--------|
-| 0.1 | Inicializar monorepo com Turborepo | Pendente | — | — | — |
-| 0.2 | Configurar TypeScript compartilhado | Pendente | — | — | — |
-| 0.3 | Configurar ESLint + Prettier | Pendente | — | — | — |
-| 0.4 | Configurar pacote `shared` (tipos YouTube API, schemas) | Pendente | — | — | — |
-| 0.5 | Configurar pacote `ui` (shadcn/ui + tokens de design) | Pendente | — | — | — |
-
----
-
-## Fases Futuras (próximas)
-
-| Fase | Previsão | Depende de |
-|------|----------|-------------|
-| **Fase 1: API (NestJS)** | Após Fase 0 | Setup concluído |
-| **Fase 2: App Web (Dashboard)** | Após Fase 1 | API funcional |
-| **Fase 3: Landing Page** | Após Fase 2 | App Web no ar |
-| **Fase 4: Expansão Multicanal** | Futuro | Produto estável |
-| **Fase 5: Growth** | Futuro | Base de usuários |
+| 1.1 | `nest new code/api` | Pendente | — | — | — |
+| 1.2 | Configurar Supabase (projeto, schema) | Pendente | — | — | — |
+| 1.3 | Configurar Prisma ORM + migrations | Pendente | — | — | — |
+| 1.4 | Configurar Redis + BullMQ | Pendente | — | — | — |
+| 1.5 | Módulo Auth (Google OAuth + JWT guard) | Pendente | — | — | — |
+| 1.6 | Módulo API Keys (BYOK - criptografia + validação) | Pendente | — | — | — |
+| 1.7 | Módulo Videos (CRUD + Signed URLs) | Pendente | — | — | — |
+| 1.8 | Módulo Queue (BullMQ worker YouTube API) | Pendente | — | — | — |
+| 1.9 | Tratamento erro 403 (quotaExceeded) | Pendente | — | — | — |
+| 1.10 | Política de expurgo (deletar pós-upload) | Pendente | — | — | — |
+| 1.11 | Testes unitários e de integração | Pendente | — | — | — |
 
 ---
 
@@ -41,16 +46,6 @@
 | `Pendente` | Aguardando execução |
 | `Em andamento` | Sendo trabalhada agora |
 | `Concluído` | Finalizada |
-| `Bloqueado` | Dependente de outra tarefa |
-
----
-
-## Instruções
-
-- Ao concluir uma tarefa, preencher **data de término** e **hash do commit**
-- Mover tarefas concluídas para o `backlog.md` com data e hash
-- Atualizar o progresso (%) da fase atual
-- A fase atual muda automaticamente quando todas as tarefas estão concluídas
 
 ---
 

@@ -1,0 +1,31 @@
+[11:50:32] ==========================================
+[11:50:32] RocketTube Sync - Started at 2026-05-22 11:50:32
+[11:50:32] Config: D:\DevExperiences\RocketTube\agent\sync\sync-config.json
+[11:50:32] Direction: all
+[11:50:32] ==========================================
+[11:50:32] --- Processing: Contexto da sessão atual do agente (local-to-vault) ---
+[11:50:32] SYNCED: session-context.md -> D:\DevExperiences\MvK Brain\IA Software House Builder\MvK Devs\Projects\RocketTube\agent-memory.md
+[11:50:32] --- Processing: Registro de decisões arquiteturais (ADRs) (bidirectional) ---
+[11:50:32] OK: Files identical: decisions-log.md
+[11:50:32] OK: Files identical: decisions-log.md
+[11:50:32] --- Processing: Snapshot do estado do projeto (local-to-vault) ---
+[11:50:32] OK: Files identical: project-state.md
+[11:50:32] --- Processing: Índice de referências ao vault (local-to-vault) ---
+[11:50:32] OK: Files identical: mvk-brain.md
+[11:50:32] --- Processing: Guia de identidade visual (bidirectional) ---
+[11:50:32] OK: Files identical: identidade-visual.md
+[11:50:32] OK: Files identical: identidade-visual.md
+[11:50:32] --- Processing: Índice navegável (bidirectional) ---
+[11:50:32] OK: Files identical: RocketTube - Indice.md
+[11:50:32] OK: Files identical: RocketTube - Indice.md
+[11:50:32] --- Processing: Backlog completo fase por fase (bidirectional) ---
+[11:50:32] OK: Files identical: backlog.md
+[11:50:32] OK: Files identical: backlog.md
+[11:50:32] --- Processing: TODO da fase atual (bidirectional) ---
+[11:50:32] OK: Files identical: todo.md
+[11:50:32] OK: Files identical: todo.md
+[11:50:32] ==========================================
+[11:50:32] Sync completed at 2026-05-22 11:50:32
+[11:50:32] Files processed: 8 | Errors: 0
+[11:50:32] Log saved to: D:\DevExperiences\RocketTube\agent\sync\logs\sync-20260522-115032.log
+[11:50:32] ==========================================

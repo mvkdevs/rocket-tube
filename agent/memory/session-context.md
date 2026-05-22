@@ -11,8 +11,8 @@
 |-------|-------|
 | **Data** | 2026-05-22 |
 | **Agente** | OpenCode |
-| **Foco** | Setup da estrutura agent/ + sync com MvK Brain |
-| **Próximo passo** | Iniciar Fase 0: Setup do Monorepo |
+| **Foco** | Fase 0 concluída — Setup do Monorepo |
+| **Próximo passo** | Fase 1: API — Scaffold NestJS |
 
 ---
 
@@ -47,11 +47,11 @@
 - [x] `agent/AGENTS.md` — Instruções do agente
 
 ### Parte 2: Pastas + Design + Plano de Execução
-- [x] `landing_page/` — Pasta criada
-- [x] `app_web/` — Pasta criada
-- [x] `api/` — Pasta criada
+- [x] `code/landing/` — Pasta criada
+- [x] `code/web/` — Pasta criada
+- [x] `code/api/` — Pasta criada
 - [x] `mvkBrain/identidade-visual.md` — Design system completo
-- [x] `landing_page/plano-de-execucao.md` — Plano landing + app + api
+- [x] `code/landing/plano-de-execucao.md` — Plano landing + app + api
 - [x] `mvkBrain/identidade-visual.md` — tbm no vault
 - [x] `plano-de-execucao.md` — tbm no vault
 - [x] `RocketTube - Indice.md` — Atualizado com novos links
@@ -64,8 +64,27 @@
 - [x] App Web passa a ser **Fase 2**
 - [x] `plano-de-execucao.md` — Atualizado com nova ordem + rationale
 - [x] `roadmap.md` — Adicionado "Ordem de build" em cada fase
-- [x] `roadmap.md` — Criado localmente + sync config
-- [x] Sync vault executado — 9 arquivos, 0 erros
+- [x] Sync vault executado — múltiplos syncs, 0 erros
+
+### Sessão atual — Reorganização para `code/` + Fase 0 completa ✅
+- [x] `apps/`, `api/`, `app_web/`, `landing_page/` removidos
+- [x] `code/` criado com `api/`, `web/`, `landing/`
+- [x] `pnpm-workspace.yaml` atualizado: `apps/*` → `code/*`
+- [x] AGENTS.md, RocketTube - Indice.md, backlog.md, todo.md, session-context.md atualizados
+- [x] Git commit de reorganização realizado
+
+### Sessão anterior — Setup do Monorepo ✅
+- [x] pnpm 11.2.2 instalado globalmente
+- [x] `pnpm init` no projeto root
+- [x] `pnpm-workspace.yaml` com `packages/*` e `code/*`
+- [x] `turbo.json` com pipeline dev/build/lint/test
+- [x] `packages/config/` — tsconfig.base.json + eslint-preset.js
+- [x] `packages/shared/` — tipos YouTube API, Video, Channel, Queue, Dashboard
+- [x] `packages/ui/` — cn utility com tailwind-merge + clsx
+- [x] `.gitignore`, `.prettierignore` criados
+- [x] Git init + commit: `023124a` — "feat: setup monorepo com Turborepo + pacotes shared/ui"
+- [x] `roadmap/todo.md` — Fase 0 concluída, Fase 1 ativa
+- [x] Sync vault executado — 8 arquivos, 0 erros
 
 ---
 

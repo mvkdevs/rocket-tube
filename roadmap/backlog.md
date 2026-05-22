@@ -19,29 +19,11 @@
 
 ```
 ┌────────────────────────────────────────────────────────────┐
-│                    app_web (Vercel)                         │
-│  Next.js App Router + React Query + Zustand                │
-│  app.rocket-tube.com                                       │
-└──────────────────────┬─────────────────────────────────────┘
-                       │ API Calls
-┌──────────────────────▼─────────────────────────────────────┐
-│                    api (Render/Railway)                     │
-│  NestJS + BullMQ + Supabase SDK                            │
-│  api.rocket-tube.com                                       │
-└──────────────────────┬─────────────────────────────────────┘
-                       │
-          ┌────────────┼────────────┐
-          ▼            ▼            ▼
-     Supabase     Redis         YouTube
-     (DB +        (BullMQ)      Data API
-      Storage)
-```
-```
-┌────────────────────────────────────────────────────────────┐
-│                    landing_page (Vercel) — Fase 3           │
-│  Next.js + shadcn/ui + Tailwind                            │
-│  rocket-tube.com                                            │
-│  (criada por último, com screenshots reais do app_web)      │
+│                    code/web (Vercel)                        │
+
+│                    code/landing (Vercel) — Fase 3           │
+
+│  (criada por último, com screenshots reais do web)          │
 └────────────────────────────────────────────────────────────┘
 ```
 
@@ -53,7 +35,7 @@ rocket-tube/
 │   ├── shared/          # Tipos, schemas, utils compartilhados
 │   ├── ui/              # Componentes de UI (shadcn + custom)
 │   └── config/          # ESLint, TypeScript, Tailwind configs
-├── apps/
+├── code/
 │   ├── api/             # Backend NestJS (Fase 1)
 │   ├── web/             # App principal Next.js (Fase 2)
 │   └── landing/         # Landing page Next.js (Fase 3)
@@ -68,7 +50,7 @@ rocket-tube/
 ## Fase 0: Setup do Monorepo
 **Ordem de build:** 0º — Base técnica do projeto
 
-**Status:** 🟡 Ativa (fase atual)
+**Status:** ✅ Concluída (2026-05-22) — commit `023124a`
 
 ### Tecnologias
 | Ferramenta | Versão | Uso |
@@ -83,18 +65,18 @@ rocket-tube/
 ### Tasks
 | # | Tarefa | Status | Data | Commit |
 |---|--------|--------|------|--------|
-| 0.1 | Inicializar monorepo com Turborepo | Pendente | — | — |
-| 0.2 | Configurar TypeScript compartilhado | Pendente | — | — |
-| 0.3 | Configurar ESLint + Prettier | Pendente | — | — |
-| 0.4 | Configurar pacote `shared` (tipos YouTube API, schemas) | Pendente | — | — |
-| 0.5 | Configurar pacote `ui` (shadcn/ui + tokens de design) | Pendente | — | — |
+| 0.1 | Inicializar monorepo com Turborepo | ✅ | 2026-05-22 | `023124a` |
+| 0.2 | Configurar TypeScript compartilhado | ✅ | 2026-05-22 | `023124a` |
+| 0.3 | Configurar ESLint + Prettier | ✅ | 2026-05-22 | `023124a` |
+| 0.4 | Configurar pacote `shared` (tipos YouTube API, schemas) | ✅ | 2026-05-22 | `023124a` |
+| 0.5 | Configurar pacote `ui` (shadcn/ui + tokens de design) | ✅ | 2026-05-22 | `023124a` |
 
 ---
 
 ## Fase 1: API (NestJS + Supabase + BullMQ)
 **Ordem de build:** 1º — Backend do sistema
 
-**Status:** ⏳ Não iniciada
+**Status:** 🟡 Ativa (fase atual)
 
 ### Stack
 | Tecnologia | Uso |
@@ -120,7 +102,7 @@ api/src/
 ### Tasks
 | # | Tarefa | Status | Data | Commit |
 |---|--------|--------|------|--------|
-| 1.1 | `nest new apps/api` | Pendente | — | — |
+| 1.1 | `nest new code/api` | Pendente | — | — |
 | 1.2 | Configurar Supabase (projeto, schema) | Pendente | — | — |
 | 1.3 | Configurar Prisma ORM + migrations | Pendente | — | — |
 | 1.4 | Configurar Redis + BullMQ | Pendente | — | — |
@@ -169,7 +151,7 @@ web/app/
 ### Tasks
 | # | Tarefa | Status | Data | Commit |
 |---|--------|--------|------|--------|
-| 2.1 | `npx create-next-app@latest apps/web` | Pendente | — | — |
+| 2.1 | `npx create-next-app@latest code/web` | Pendente | — | — |
 | 2.2 | Setup NextAuth.js (Google OAuth) | Pendente | — | — |
 | 2.3 | Setup Wizard (vídeo tutorial + formulário API Key) | Pendente | — | — |
 | 2.4 | Dashboard (status da fila, quota "4/6 usados hoje") | Pendente | — | — |
@@ -212,7 +194,7 @@ web/app/
 1. NAVBAR
    ├── Logo RocketTube
    ├── Links: Features → Preço → Contato
-   └── CTA: "Iniciar Gratuito" (link para app_web real)
+    └── CTA: "Iniciar Gratuito" (link para web real)
 
 2. HERO
    ├── Headline: baseada no valor real entregue
@@ -254,7 +236,7 @@ web/app/
 ### Tasks
 | # | Tarefa | Status | Data | Commit |
 |---|--------|--------|------|--------|
-| 3.1 | `npx create-next-app@latest apps/landing` | Pendente | — | — |
+| 3.1 | `npx create-next-app@latest code/landing` | Pendente | — | — |
 | 3.2 | Capturar screenshots reais do dashboard | Pendente | — | — |
 | 3.3 | Configurar shadcn/ui + fontes + tokens | Pendente | — | — |
 | 3.4 | Navbar + Hero (com screenshot real) | Pendente | — | — |

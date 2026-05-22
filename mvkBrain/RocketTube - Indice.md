@@ -24,8 +24,8 @@
 
 | Pasta | Função |
 |-------|--------|
-| [[landing_page/]] | Landing page de marketing (Next.js) — Fase 3 |
-| [[app_web/]] | Aplicação web principal (Next.js Dashboard) — Fase 2 |
+| [[code/landing/]] | Landing page de marketing (Next.js) — Fase 3 |
+| [[code/web/]] | Aplicação web principal (Next.js Dashboard) — Fase 2 |
 | [[api/]] | Backend API (NestJS + BullMQ) — Fase 1 |
 | [[roadmap/]] | Backlog e TODO da implementação |
 | [[agent/]] | Memória local, referências e sync com vault |
@@ -89,8 +89,8 @@ graph TD
     A --> G["🎨 identidade-visual.md"]
     A --> H["🧠 agent/memory/agent-memory.md"]
     A --> I["📁 api/ (Fase 1)"]
-    A --> J["📁 app_web/ (Fase 2)"]
-    A --> K["📁 landing_page/ (Fase 3)"]
+    A --> J["📁 code/web/ (Fase 2)"]
+    A --> K["📁 code/landing/ (Fase 3)"]
 
     E --> M["Fase 0: Setup Monorepo"]
     E --> N["Fase 1: API NestJS"]
