@@ -1,19 +1,24 @@
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
-interface GoogleCredentialResponse {
-  credential: string;
+interface TokenResponse {
+  access_token: string;
+  id_token?: string;
+  error?: string;
 }
 
-interface GoogleAccountsId {
-  initialize: (config: { client_id: string; callback: (response: GoogleCredentialResponse) => void }) => void;
-  prompt: () => void;
+interface OAuth2Client {
+  initTokenClient: (config: {
+    client_id: string;
+    scope: string;
+    callback: (response: TokenResponse) => void;
+  }) => { requestAccessToken: () => void };
 }
 
 declare global {
   interface Window {
     google?: {
       accounts: {
-        id: GoogleAccountsId;
+        oauth2: OAuth2Client;
       };
     };
   }
@@ -23,7 +28,7 @@ export const GoogleIdentity = {
   signIn(): Promise<string> {
     return new Promise((resolve, reject) => {
       if (!GOOGLE_CLIENT_ID) {
-        reject(new Error('GOOGLE_CLIENT_ID não configurado. Adicione NEXT_PUBLIC_GOOGLE_CLIENT_ID no .env'));
+        reject(new Error('Adicione NEXT_PUBLIC_GOOGLE_CLIENT_ID no code/web/.env'));
         return;
       }
 
@@ -32,17 +37,18 @@ export const GoogleIdentity = {
       script.async = true;
       script.defer = true;
       script.onload = () => {
-        window.google?.accounts.id.initialize({
+        const client = window.google!.accounts.oauth2.initTokenClient({
           client_id: GOOGLE_CLIENT_ID,
-          callback: (response: GoogleCredentialResponse) => {
-            if (response.credential) {
-              resolve(response.credential);
+          scope: 'openid email profile',
+          callback: (response: TokenResponse) => {
+            if (response.id_token) {
+              resolve(response.id_token);
             } else {
-              reject(new Error('Falha na autenticação Google'));
+              reject(new Error(response.error ?? 'Falha na autenticação Google'));
             }
           },
         });
-        window.google?.accounts.id.prompt();
+        client.requestAccessToken();
       };
       script.onerror = () => reject(new Error('Falha ao carregar Google Identity Services'));
       document.head.appendChild(script);
