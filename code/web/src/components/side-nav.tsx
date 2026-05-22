@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
@@ -16,10 +17,12 @@ const navItems = [
 export default function SideNav() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
-  const initials = user?.name
+  const initials = mounted && user?.name
     ? user.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
-    : '??';
+    : '--';
 
   return (
     <aside className="w-64 h-full fixed left-0 top-0 bg-surface-dim flex flex-col py-6 px-4 z-50 border-r border-border-subtle">
