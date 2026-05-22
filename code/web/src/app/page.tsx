@@ -29,9 +29,9 @@ export default function Home() {
     setError('');
 
     try {
-      const { GoogleIdentity } = await import('@/lib/google-one-tap');
-      const idToken = await GoogleIdentity.signIn();
-      await login(idToken);
+      const { GoogleAuth } = await import('@/lib/google-auth');
+      const code = await GoogleAuth.signIn();
+      await login(code);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao fazer login');
     }

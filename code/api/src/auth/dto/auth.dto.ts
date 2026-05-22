@@ -6,6 +6,12 @@ export class GoogleAuthDto {
   idToken!: string;
 }
 
+export class GoogleCodeDto {
+  @IsString()
+  @IsNotEmpty()
+  code!: string;
+}
+
 export class AuthResponseDto {
   accessToken!: string;
   user!: {

@@ -43,8 +43,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(getInitialUser);
   const [loading] = useState(false);
 
-  const login = useCallback(async (idToken: string) => {
-    const res = await api.auth.googleLogin(idToken);
+  const login = useCallback(async (code: string) => {
+    const res = await api.auth.googleCodeLogin(code);
     setToken(res.accessToken);
     localStorage.setItem('rocket-tube-user', JSON.stringify(res.user));
     setUser(res.user);

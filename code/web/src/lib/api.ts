@@ -60,6 +60,12 @@ export const api = {
         { method: 'POST', body: JSON.stringify({ idToken }) },
       );
     },
+    googleCodeLogin(code: string) {
+      return request<{ accessToken: string; user: { id: string; email: string; name: string; picture: string } }>(
+        '/auth/google/code',
+        { method: 'POST', body: JSON.stringify({ code }) },
+      );
+    },
   },
   apiKeys: {
     list() {
