@@ -7,8 +7,11 @@ export interface Video {
   description: string;
   tags: string[];
   fileName?: string;
+  file?: File;
   fileSize?: number;
-  thumbnail?: string;
+  thumbnailFile?: File;
+  thumbnailUrl?: string;
+  youtubeUrl?: string;
   category?: string;
   status: 'draft' | 'queued' | 'uploading' | 'ready' | 'scheduled' | 'completed' | 'failed';
   scheduledAt?: Date;

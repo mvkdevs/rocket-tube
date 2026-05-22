@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { db, type Video } from '@/lib/db';
 import { youtube } from '@/lib/youtube';
-import { fileStore } from '@/lib/file-store';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 
@@ -43,6 +42,11 @@ export default function EditorPage() {
   const [publishing, setPublishing] = useState<number | null>(null);
   const [publishProgress, setPublishProgress] = useState<Record<number, number>>({});
   const [quota, setQuota] = useState(getQuota);
+  const [previewVideo, setPreviewVideo] = useState<Video | null>(null);
+  const [objectUrls, setObjectUrls] = useState<Record<number, string>>({});
+  const [thumbUrls, setThumbUrls] = useState<Record<number, string>>({});
+  const objectUrlsRef = useRef<Record<number, string>>({});
+  const thumbUrlsRef = useRef<Record<number, string>>({});
 
   const loadVideos = useCallback(async () => {
     try {
@@ -56,6 +60,22 @@ export default function EditorPage() {
       if (falhos.length) msgs.push(`${falhos.length} vídeo(s) com falha na publicação.`);
       setAlerts(msgs);
       setQuota(getQuota());
+
+      Object.values(objectUrlsRef.current).forEach(URL.revokeObjectURL);
+      Object.values(thumbUrlsRef.current).forEach(URL.revokeObjectURL);
+
+      const urls: Record<number, string> = {};
+      const thumbs: Record<number, string> = {};
+      for (const v of all) {
+        if (v.id !== undefined) {
+          if (v.file) urls[v.id] = URL.createObjectURL(v.file);
+          if (v.thumbnailFile) thumbs[v.id] = URL.createObjectURL(v.thumbnailFile);
+        }
+      }
+      objectUrlsRef.current = urls;
+      thumbUrlsRef.current = thumbs;
+      setObjectUrls(urls);
+      setThumbUrls(thumbs);
     } catch { setVideos([]); }
     setLoading(false);
   }, []);
@@ -63,7 +83,11 @@ export default function EditorPage() {
   useEffect(() => {
     if (!isLoggedIn) { router.replace('/login'); return; }
     loadVideos();
-  }, [isLoggedIn, router, loadVideos]);
+    return () => {
+      Object.values(objectUrlsRef.current).forEach(URL.revokeObjectURL);
+      Object.values(thumbUrlsRef.current).forEach(URL.revokeObjectURL);
+    };
+  }, [isLoggedIn, router]);
 
   const toggleSelect = (id: number) => {
     setSelected(prev => prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]);
@@ -103,34 +127,53 @@ export default function EditorPage() {
   };
 
   const handleDelete = async (id: number) => {
-    fileStore.delete(id);
+    const v = videos.find(v => v.id === id);
+    if (v?.youtubeId) {
+      setAlerts(prev => [...prev, `Vídeo já publicado no YouTube. Não é possível deletar do IndexedDB.`]);
+      return;
+    }
     await db.videos.delete(id);
     setSelected(prev => prev.filter(s => s !== id));
     await loadVideos();
   };
 
+  const handleThumbnailUpload = async (videoId: number) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      await db.videos.update(videoId, { thumbnailFile: file, updatedAt: new Date() });
+      const url = URL.createObjectURL(file);
+      setThumbUrls(prev => ({ ...prev, [videoId]: url }));
+      setAlerts(prev => [...prev, 'Thumbnail atualizada com sucesso!']);
+    };
+    input.click();
+  };
+
   const handlePublish = async (video: Video) => {
-    if (publishing) return;
+    if (publishing || video.id === undefined) return;
 
     const remaining = QUOTA_LIMIT - quota.used;
     if (remaining < UPLOAD_COST) {
-      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${QUOTA_LIMIT}). Aguarde até ${new Date(quota.resetDate + 'T23:59:59').toLocaleDateString('pt-BR')}.`]);
+      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${QUOTA_LIMIT}). Aguarde até amanhã.`]);
       return;
     }
 
-    const file = video.id !== undefined ? fileStore.get(video.id) : undefined;
+    const file = video.file;
     if (!file) {
-      setAlerts(prev => [...prev, `Vídeo "${video.title}" sem arquivo disponível. Selecione o arquivo novamente.`]);
+      setAlerts(prev => [...prev, `Vídeo "${video.title}" sem arquivo disponível. Refaça o upload.`]);
       return;
     }
 
-    setPublishing(video.id!);
+    setPublishing(video.id);
     setPublishProgress(prev => ({ ...prev, [video.id!]: 0 }));
 
     try {
-      await db.videos.update(video.id!, { status: 'uploading', updatedAt: new Date() });
+      await db.videos.update(video.id, { status: 'uploading', updatedAt: new Date() });
 
-      await youtube.uploadVideo(
+      const result = await youtube.uploadVideo(
         file,
         {
           title: video.title,
@@ -144,17 +187,22 @@ export default function EditorPage() {
       );
 
       addQuota(UPLOAD_COST);
+      const youtubeUrl = `https://www.youtube.com/watch?v=${result.id}`;
+      const thumbUrl = `https://img.youtube.com/vi/${result.id}/default.jpg`;
 
-      await db.videos.update(video.id!, {
+      await db.videos.update(video.id, {
+        youtubeId: result.id,
+        youtubeUrl,
+        thumbnailUrl: thumbUrl,
         status: video.scheduledAt ? 'scheduled' : 'ready',
         uploadedAt: video.scheduledAt ? undefined : new Date(),
         updatedAt: new Date(),
       });
 
-      setAlerts(prev => [...prev, `"${video.title}" publicado com sucesso no YouTube!`]);
+      setAlerts(prev => [...prev, `"${video.title}" publicado com sucesso! ${youtubeUrl}`]);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Erro ao publicar';
-      await db.videos.update(video.id!, { status: 'failed', errorMessage: msg, updatedAt: new Date() });
+      await db.videos.update(video.id, { status: 'failed', errorMessage: msg, updatedAt: new Date() });
       setAlerts(prev => [...prev, `Falha ao publicar "${video.title}": ${msg}`]);
     }
 
@@ -183,6 +231,9 @@ export default function EditorPage() {
 
     setQuota(getQuota());
   };
+
+  const openPreview = (video: Video) => setPreviewVideo(video);
+  const closePreview = () => setPreviewVideo(null);
 
   const statusBadge = (status: string) => {
     const styles: Record<string, string> = {
@@ -222,7 +273,7 @@ export default function EditorPage() {
     <div className="h-full flex flex-col bg-surface-dim">
       {/* Alertas */}
       {alerts.length > 0 && (
-        <div className="px-6 pt-4 space-y-2">
+        <div className="px-6 pt-4 space-y-2 max-h-40 overflow-y-auto">
           {alerts.map((msg, i) => (
             <div key={i} className="flex items-center gap-3 px-4 py-3 rounded-lg border text-sm"
               style={{
@@ -232,8 +283,8 @@ export default function EditorPage() {
               }}
             >
               <span className="material-symbols-outlined">{msg.includes('sucesso') ? 'check_circle' : msg.includes('Falha') || msg.includes('esgotada') ? 'error' : 'warning'}</span>
-              {msg}
-              <button onClick={() => setAlerts(prev => prev.filter((_, j) => j !== i))} className="ml-auto shrink-0">
+              <span className="flex-1">{msg}</span>
+              <button onClick={() => setAlerts(prev => prev.filter((_, j) => j !== i))} className="shrink-0">
                 <span className="material-symbols-outlined text-sm">close</span>
               </button>
             </div>
@@ -255,16 +306,6 @@ export default function EditorPage() {
             </button>
           </div>
           <div className="flex items-center gap-2 bg-surface-container p-1 rounded-lg border border-border-subtle shadow-lg">
-            <button className="px-4 py-1.5 text-sm font-medium hover:bg-surface-container-highest rounded transition-all flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm">find_replace</span>Localizar
-            </button>
-            <button className="px-4 py-1.5 text-sm font-medium hover:bg-surface-container-highest rounded transition-all flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm">category</span>Categoria
-            </button>
-            <button className="px-4 py-1.5 text-sm font-medium hover:bg-surface-container-highest rounded transition-all flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm">calendar_month</span>Agendar
-            </button>
-            <div className="w-[1px] h-6 bg-border-subtle mx-1" />
             <button onClick={() => handleSave()} disabled={modified.size === 0}
               className="px-4 py-1.5 text-sm font-bold bg-primary text-on-primary rounded hover:bg-rocket-red-hover transition-all flex items-center gap-2 disabled:opacity-50">
               <span className="material-symbols-outlined text-sm">check_circle</span>Aplicar
@@ -304,17 +345,17 @@ export default function EditorPage() {
         <>
           <div className="flex-1 overflow-auto">
             <div className="min-w-[1400px]">
-              <div className="grid grid-cols-[48px_2fr_1.5fr_2fr_1fr_1fr_1.2fr_80px] sticky top-0 z-30 bg-surface-container-high border-b border-border-subtle">
+              <div className="grid grid-cols-[48px_200px_1.5fr_2fr_1fr_1fr_1.2fr_100px] sticky top-0 z-30 bg-surface-container-high border-b border-border-subtle">
                 <div className="p-3 flex justify-center">
                   <input type="checkbox" className="rounded border-border-subtle bg-surface-dim text-primary focus:ring-primary"
                     checked={videos.length > 0 && selected.length === videos.length} onChange={selectAll} />
                 </div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Miniatura &amp; Título</div>
+                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Thumb &amp; Título</div>
                 <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Tags</div>
                 <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Descrição</div>
                 <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Categoria</div>
                 <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Status</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Torna Público Em:</div>
+                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Agendado</div>
                 <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider text-center">Ações</div>
               </div>
 
@@ -323,26 +364,36 @@ export default function EditorPage() {
                   const isSelected = selected.includes(video.id!);
                   const progress = publishProgress[video.id!];
                   const isPublishing = publishing === video.id!;
+                  const thumbSrc = video.thumbnailUrl || thumbUrls[video.id!] || '';
+                  const previewSrc = objectUrls[video.id!] || '';
                   return (
                     <div key={video.id}
                       data-video-id={video.id}
-                      className={`grid grid-cols-[48px_2fr_1.5fr_2fr_1fr_1fr_1.2fr_80px] hover:bg-surface-container/50 transition-colors group ${isSelected ? 'bg-primary/5' : ''}`}
+                      className={`grid grid-cols-[48px_200px_1.5fr_2fr_1fr_1fr_1.2fr_100px] hover:bg-surface-container/50 transition-colors group ${isSelected ? 'bg-primary/5' : ''}`}
                     >
                       <div className={`p-3 flex justify-center items-center border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
                         <input type="checkbox" className="rounded border-border-subtle bg-surface-dim text-primary focus:ring-primary"
                           checked={isSelected} onChange={() => toggleSelect(video.id!)} />
                       </div>
                       <div className={`p-3 flex gap-3 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <div className="w-20 h-12 rounded bg-surface-container-highest flex items-center justify-center shrink-0 border border-border-subtle relative">
+                        <div className="w-20 h-12 rounded bg-surface-container-highest flex items-center justify-center shrink-0 border border-border-subtle relative overflow-hidden group/thumb">
                           {isPublishing ? (
-                            <span className="material-symbols-outlined text-primary animate-spin">sync</span>
+                            <div className="flex flex-col items-center gap-1">
+                              <span className="material-symbols-outlined text-primary animate-spin text-sm">sync</span>
+                              <div className="w-full h-1 bg-surface-dim rounded-full overflow-hidden">
+                                <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+                              </div>
+                            </div>
+                          ) : thumbSrc ? (
+                            <img src={thumbSrc} alt={video.title} className="w-full h-full object-cover" />
                           ) : (
                             <span className="material-symbols-outlined text-text-muted">movie</span>
                           )}
-                          {isPublishing && progress !== undefined && (
-                            <div className="absolute bottom-0 left-0 right-0 h-1 bg-surface-dim">
-                              <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                            </div>
+                          {!isPublishing && !video.thumbnailUrl && (
+                            <button onClick={(e) => { e.stopPropagation(); handleThumbnailUpload(video.id!); }}
+                              className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/50 transition-colors opacity-0 group-hover/thumb:opacity-100">
+                              <span className="material-symbols-outlined text-white text-sm">add_photo</span>
+                            </button>
                           )}
                         </div>
                         <input data-field="title" className="flex-1 bg-transparent border-none text-sm font-bold focus:ring-1 focus:ring-primary/30 rounded p-1"
@@ -376,16 +427,24 @@ export default function EditorPage() {
                         <input data-field="scheduled" type="datetime-local" className="w-full bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1 font-mono"
                           defaultValue={formatScheduled(video.scheduledAt)} onChange={() => markModified(video.id!)} disabled={isPublishing} />
                       </div>
-                      <div className={`p-3 flex items-center justify-center gap-2 ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
+                      <div className={`p-3 flex items-center justify-center gap-1 ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
+                        {(previewSrc || video.youtubeUrl) && (
+                          <button onClick={() => openPreview(video)}
+                            className="text-text-muted hover:text-primary transition-colors" title="Assistir">
+                            <span className="material-symbols-outlined text-lg">play_circle</span>
+                          </button>
+                        )}
                         {(video.status === 'draft' || video.status === 'ready') && (
                           <button onClick={() => handlePublish(video)} disabled={isPublishing}
                             className="text-text-muted hover:text-success transition-colors" title="Publicar no YouTube">
                             <span className="material-symbols-outlined text-lg">publish</span>
                           </button>
                         )}
-                        <button onClick={() => handleDelete(video.id!)} className="text-text-muted hover:text-error transition-colors" disabled={isPublishing}>
-                          <span className="material-symbols-outlined text-lg">delete</span>
-                        </button>
+                        {!video.youtubeId && (
+                          <button onClick={() => handleDelete(video.id!)} className="text-text-muted hover:text-error transition-colors" disabled={isPublishing}>
+                            <span className="material-symbols-outlined text-lg">delete</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -415,6 +474,63 @@ export default function EditorPage() {
             <span>{saving ? 'Salvando...' : 'Salvar Alterações'}</span>
             <span className="bg-white/20 text-[10px] px-2 py-0.5 rounded-full">{modified.size}</span>
           </button>
+        </div>
+      )}
+
+      {/* Preview Modal */}
+      {previewVideo && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70" onClick={closePreview}>
+          <div className="bg-surface-card rounded-xl border border-border-subtle w-full max-w-3xl mx-4 overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-4 border-b border-border-subtle">
+              <h3 className="font-heading text-lg truncate mr-4">{previewVideo.title}</h3>
+              <button onClick={closePreview} className="text-text-muted hover:text-on-surface">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <div className="p-4">
+              {previewVideo.youtubeUrl ? (
+                <div className="aspect-video rounded-lg overflow-hidden bg-black">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${previewVideo.youtubeId}`}
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              ) : objectUrls[previewVideo.id!] ? (
+                <video
+                  key={objectUrls[previewVideo.id!]}
+                  controls
+                  className="w-full aspect-video rounded-lg bg-black"
+                >
+                  <source src={objectUrls[previewVideo.id!]} />
+                </video>
+              ) : (
+                <div className="aspect-video rounded-lg bg-surface-container-highest flex items-center justify-center">
+                  <span className="material-symbols-outlined text-6xl text-text-muted">play_circle</span>
+                </div>
+              )}
+            </div>
+            <div className="p-4 border-t border-border-subtle space-y-2 text-sm">
+              <p><span className="text-text-muted">Status:</span> {statusLabel[previewVideo.status] || previewVideo.status}</p>
+              {previewVideo.youtubeUrl && (
+                <p className="flex items-center gap-2">
+                  <span className="text-text-muted">YouTube:</span>
+                  <a href={previewVideo.youtubeUrl} target="_blank" rel="noopener noreferrer"
+                    className="text-primary hover:underline truncate">{previewVideo.youtubeUrl}</a>
+                </p>
+              )}
+              {previewVideo.scheduledAt && (
+                <p><span className="text-text-muted">Agendado:</span> {previewVideo.scheduledAt.toLocaleString('pt-BR')}</p>
+              )}
+              {previewVideo.description && (
+                <p><span className="text-text-muted">Descrição:</span> {previewVideo.description}</p>
+              )}
+              {previewVideo.tags && previewVideo.tags.length > 0 && (
+                <p><span className="text-text-muted">Tags:</span> {previewVideo.tags.join(', ')}</p>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>
