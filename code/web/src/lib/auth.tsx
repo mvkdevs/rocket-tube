@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearToken();
     localStorage.removeItem('rocket-tube-user');
     setUser(null);
-    window.location.replace('/');
+    window.location.replace('/login');
   }, []);
 
   return (

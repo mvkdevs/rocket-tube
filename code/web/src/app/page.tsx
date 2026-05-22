@@ -25,7 +25,7 @@ export default function LandingPage() {
             <a className="text-[#e5bdbe] hover:text-[#ffb3b6] transition-colors font-medium" href="#">Preços</a>
           </nav>
           <div className="flex items-center gap-4">
-            <button className="hidden sm:block text-[#dfe2f1] hover:text-[#e11d48] transition-colors font-medium">Entrar</button>
+            <a href="/login" className="hidden sm:block text-[#dfe2f1] hover:text-[#e11d48] transition-colors font-medium">Entrar</a>
             <button className="bg-[#e11d48] text-white px-6 py-2 rounded-lg font-bold hover:bg-[#BE123C] transition-all active:scale-95">Começar Grátis</button>
           </div>
         </div>
