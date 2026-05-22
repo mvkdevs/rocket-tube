@@ -2,8 +2,33 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { db, type Video } from '@/lib/db';
+import { youtube } from '@/lib/youtube';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
+
+const QUOTA_KEY = 'rocket-tube-quota';
+const QUOTA_LIMIT = 10000;
+const UPLOAD_COST = 1600;
+
+function getQuota(): { used: number; resetDate: string } {
+  if (typeof window === 'undefined') return { used: 0, resetDate: '' };
+  try {
+    const raw = localStorage.getItem(QUOTA_KEY);
+    if (!raw) return { used: 0, resetDate: new Date().toISOString().split('T')[0] };
+    const q = JSON.parse(raw);
+    const today = new Date().toISOString().split('T')[0];
+    if (q.resetDate !== today) return { used: 0, resetDate: today };
+    return q;
+  } catch {
+    return { used: 0, resetDate: new Date().toISOString().split('T')[0] };
+  }
+}
+
+function addQuota(cost: number) {
+  const q = getQuota();
+  q.used += cost;
+  localStorage.setItem(QUOTA_KEY, JSON.stringify(q));
+}
 
 export default function EditorPage() {
   const { isLoggedIn } = useAuth();
@@ -14,6 +39,9 @@ export default function EditorPage() {
   const [modified, setModified] = useState<Set<number>>(new Set());
   const [saving, setSaving] = useState(false);
   const [alerts, setAlerts] = useState<string[]>([]);
+  const [publishing, setPublishing] = useState<number | null>(null);
+  const [publishProgress, setPublishProgress] = useState<Record<number, number>>({});
+  const [quota, setQuota] = useState(getQuota);
 
   const loadVideos = useCallback(async () => {
     try {
@@ -26,6 +54,7 @@ export default function EditorPage() {
       if (atrasados.length) msgs.push(`${atrasados.length} vídeo(s) atrasado(s) — agendamento passou da data.`);
       if (falhos.length) msgs.push(`${falhos.length} vídeo(s) com falha na publicação.`);
       setAlerts(msgs);
+      setQuota(getQuota());
     } catch { setVideos([]); }
     setLoading(false);
   }, []);
@@ -78,6 +107,81 @@ export default function EditorPage() {
     await loadVideos();
   };
 
+  const handlePublish = async (video: Video) => {
+    if (publishing) return;
+
+    const remaining = QUOTA_LIMIT - quota.used;
+    if (remaining < UPLOAD_COST) {
+      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${QUOTA_LIMIT}). Aguarde até ${new Date(quota.resetDate + 'T23:59:59').toLocaleDateString('pt-BR')}.`]);
+      return;
+    }
+
+    const file = video.file;
+    if (!file) {
+      setAlerts(prev => [...prev, `Vídeo "${video.title}" sem arquivo disponível. Refaça o upload.`]);
+      return;
+    }
+
+    setPublishing(video.id!);
+    setPublishProgress(prev => ({ ...prev, [video.id!]: 0 }));
+
+    try {
+      await db.videos.update(video.id!, { status: 'uploading', updatedAt: new Date() });
+
+      await youtube.uploadVideo(
+        file,
+        {
+          title: video.title,
+          description: video.description,
+          tags: video.tags || [],
+          privacyStatus: video.scheduledAt ? 'private' : 'unlisted',
+        },
+        (progress) => {
+          setPublishProgress(prev => ({ ...prev, [video.id!]: progress }));
+        },
+      );
+
+      addQuota(UPLOAD_COST);
+
+      await db.videos.update(video.id!, {
+        status: video.scheduledAt ? 'scheduled' : 'ready',
+        uploadedAt: video.scheduledAt ? undefined : new Date(),
+        updatedAt: new Date(),
+      });
+
+      setAlerts(prev => [...prev, `"${video.title}" publicado com sucesso no YouTube!`]);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Erro ao publicar';
+      await db.videos.update(video.id!, { status: 'failed', errorMessage: msg, updatedAt: new Date() });
+      setAlerts(prev => [...prev, `Falha ao publicar "${video.title}": ${msg}`]);
+    }
+
+    setPublishing(null);
+    setPublishProgress(prev => { const { [video.id!]: _, ...rest } = prev; return rest; });
+    await loadVideos();
+  };
+
+  const handlePublishSelected = async () => {
+    const toPublish = videos.filter(v => selected.includes(v.id!) && (v.status === 'draft' || v.status === 'ready'));
+    if (!toPublish.length) return;
+
+    const remaining = QUOTA_LIMIT - quota.used;
+    const maxCanPublish = Math.floor(remaining / UPLOAD_COST);
+    if (maxCanPublish <= 0) {
+      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${QUOTA_LIMIT}). Aguarde até amanhã.`]);
+      return;
+    }
+    if (toPublish.length > maxCanPublish) {
+      setAlerts(prev => [...prev, `Cota insuficiente para publicar ${toPublish.length} vídeo(s). Só é possível publicar ${maxCanPublish} vídeo(s) hoje (cada upload custa ${UPLOAD_COST} unidades).`]);
+    }
+
+    for (const v of toPublish.slice(0, maxCanPublish)) {
+      await handlePublish(v);
+    }
+
+    setQuota(getQuota());
+  };
+
   const statusBadge = (status: string) => {
     const styles: Record<string, string> = {
       ready: 'bg-[#22C55E]/10 text-[#22C55E] border border-[#22C55E]/20',
@@ -118,9 +222,18 @@ export default function EditorPage() {
       {alerts.length > 0 && (
         <div className="px-6 pt-4 space-y-2">
           {alerts.map((msg, i) => (
-            <div key={i} className="flex items-center gap-3 px-4 py-3 rounded-lg bg-warning/10 border border-warning/30 text-warning text-sm">
-              <span className="material-symbols-outlined">warning</span>
+            <div key={i} className="flex items-center gap-3 px-4 py-3 rounded-lg border text-sm"
+              style={{
+                backgroundColor: msg.includes('sucesso') ? 'rgba(34,197,94,0.1)' : msg.includes('Falha') || msg.includes('esgotada') ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)',
+                borderColor: msg.includes('sucesso') ? 'rgba(34,197,94,0.3)' : msg.includes('Falha') || msg.includes('esgotada') ? 'rgba(239,68,68,0.3)' : 'rgba(245,158,11,0.3)',
+                color: msg.includes('sucesso') ? '#22C55E' : msg.includes('Falha') || msg.includes('esgotada') ? '#EF4444' : '#F59E0B',
+              }}
+            >
+              <span className="material-symbols-outlined">{msg.includes('sucesso') ? 'check_circle' : msg.includes('Falha') || msg.includes('esgotada') ? 'error' : 'warning'}</span>
               {msg}
+              <button onClick={() => setAlerts(prev => prev.filter((_, j) => j !== i))} className="ml-auto shrink-0">
+                <span className="material-symbols-outlined text-sm">close</span>
+              </button>
             </div>
           ))}
         </div>
@@ -141,19 +254,41 @@ export default function EditorPage() {
           </div>
           <div className="flex items-center gap-2 bg-surface-container p-1 rounded-lg border border-border-subtle shadow-lg">
             <button className="px-4 py-1.5 text-sm font-medium hover:bg-surface-container-highest rounded transition-all flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm">find_replace</span>Localizar &amp; Substituir
+              <span className="material-symbols-outlined text-sm">find_replace</span>Localizar
             </button>
             <button className="px-4 py-1.5 text-sm font-medium hover:bg-surface-container-highest rounded transition-all flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm">category</span>Definir Categoria
+              <span className="material-symbols-outlined text-sm">category</span>Categoria
             </button>
             <button className="px-4 py-1.5 text-sm font-medium hover:bg-surface-container-highest rounded transition-all flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm">calendar_month</span>Agendar Todos
+              <span className="material-symbols-outlined text-sm">calendar_month</span>Agendar
             </button>
             <div className="w-[1px] h-6 bg-border-subtle mx-1" />
-            <button onClick={() => handleSave()} disabled={modified.size === 0} className="px-4 py-1.5 text-sm font-bold bg-primary text-on-primary rounded hover:bg-rocket-red-hover transition-all flex items-center gap-2 disabled:opacity-50">
-              <span className="material-symbols-outlined text-sm">check_circle</span>Aplicar aos Selecionados
+            <button onClick={() => handleSave()} disabled={modified.size === 0}
+              className="px-4 py-1.5 text-sm font-bold bg-primary text-on-primary rounded hover:bg-rocket-red-hover transition-all flex items-center gap-2 disabled:opacity-50">
+              <span className="material-symbols-outlined text-sm">check_circle</span>Aplicar
+            </button>
+            <div className="w-[1px] h-6 bg-border-subtle mx-1" />
+            <button onClick={handlePublishSelected} disabled={publishing !== null || selected.length === 0}
+              className="px-4 py-1.5 text-sm font-bold bg-success text-white rounded hover:bg-[#16a34a] transition-all flex items-center gap-2 disabled:opacity-50">
+              <span className="material-symbols-outlined text-sm">publish</span>Publicar no YouTube
             </button>
           </div>
+        </div>
+        {/* Quota bar */}
+        <div className="mt-3 flex items-center gap-4 text-xs text-text-muted">
+          <span className="flex items-center gap-1">
+            <span className="material-symbols-outlined text-sm">speed</span>
+            Cota YouTube: {quota.used}/{QUOTA_LIMIT}
+          </span>
+          <div className="w-40 h-1.5 bg-surface-dim rounded-full overflow-hidden">
+            <div className="h-full rounded-full transition-all" style={{
+              width: `${Math.min((quota.used / QUOTA_LIMIT) * 100, 100)}%`,
+              backgroundColor: quota.used / QUOTA_LIMIT > 0.8 ? '#EF4444' : quota.used / QUOTA_LIMIT > 0.5 ? '#F59E0B' : '#22C55E',
+            }} />
+          </div>
+          {quota.used + UPLOAD_COST > QUOTA_LIMIT && (
+            <span className="text-error font-bold">Cota esgotada! Aguarde até amanhã.</span>
+          )}
         </div>
       </div>
 
@@ -184,6 +319,8 @@ export default function EditorPage() {
               <div className="divide-y divide-border-subtle" data-video-list>
                 {videos.map((video) => {
                   const isSelected = selected.includes(video.id!);
+                  const progress = publishProgress[video.id!];
+                  const isPublishing = publishing === video.id!;
                   return (
                     <div key={video.id}
                       data-video-id={video.id}
@@ -194,23 +331,32 @@ export default function EditorPage() {
                           checked={isSelected} onChange={() => toggleSelect(video.id!)} />
                       </div>
                       <div className={`p-3 flex gap-3 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <div className="w-20 h-12 rounded bg-surface-container-highest flex items-center justify-center shrink-0 border border-border-subtle">
-                          <span className="material-symbols-outlined text-text-muted">movie</span>
+                        <div className="w-20 h-12 rounded bg-surface-container-highest flex items-center justify-center shrink-0 border border-border-subtle relative">
+                          {isPublishing ? (
+                            <span className="material-symbols-outlined text-primary animate-spin">sync</span>
+                          ) : (
+                            <span className="material-symbols-outlined text-text-muted">movie</span>
+                          )}
+                          {isPublishing && progress !== undefined && (
+                            <div className="absolute bottom-0 left-0 right-0 h-1 bg-surface-dim">
+                              <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+                            </div>
+                          )}
                         </div>
                         <input data-field="title" className="flex-1 bg-transparent border-none text-sm font-bold focus:ring-1 focus:ring-primary/30 rounded p-1"
-                          defaultValue={video.title} onChange={() => markModified(video.id!)} />
+                          defaultValue={video.title} onChange={() => markModified(video.id!)} disabled={isPublishing} />
                       </div>
                       <div className={`p-3 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
                         <input data-field="tags" className="w-full bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1"
-                          defaultValue={video.tags?.join(', ') || ''} onChange={() => markModified(video.id!)} placeholder="tag1, tag2, tag3" />
+                          defaultValue={video.tags?.join(', ') || ''} onChange={() => markModified(video.id!)} placeholder="tag1, tag2, tag3" disabled={isPublishing} />
                       </div>
                       <div className={`p-3 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
                         <input data-field="description" className="w-full bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1"
-                          defaultValue={video.description} onChange={() => markModified(video.id!)} placeholder="Descrição do vídeo..." />
+                          defaultValue={video.description} onChange={() => markModified(video.id!)} placeholder="Descrição do vídeo..." disabled={isPublishing} />
                       </div>
                       <div className={`p-3 border-r border-border-subtle flex items-center ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
                         <select data-field="category" className="w-full bg-surface-dim border-border-subtle rounded text-xs py-1 focus:ring-primary"
-                          defaultValue={video.category || ''} onChange={() => markModified(video.id!)}>
+                          defaultValue={video.category || ''} onChange={() => markModified(video.id!)} disabled={isPublishing}>
                           <option value="">Sem categoria</option>
                           <option value="gaming">Games</option>
                           <option value="technology">Tecnologia</option>
@@ -226,13 +372,16 @@ export default function EditorPage() {
                       </div>
                       <div className={`p-3 border-r border-border-subtle flex items-center ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
                         <input data-field="scheduled" type="datetime-local" className="w-full bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1 font-mono"
-                          defaultValue={formatScheduled(video.scheduledAt)} onChange={() => markModified(video.id!)} />
+                          defaultValue={formatScheduled(video.scheduledAt)} onChange={() => markModified(video.id!)} disabled={isPublishing} />
                       </div>
                       <div className={`p-3 flex items-center justify-center gap-2 ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <button className="text-text-muted hover:text-primary transition-colors">
-                          <span className="material-symbols-outlined text-lg">visibility</span>
-                        </button>
-                        <button onClick={() => handleDelete(video.id!)} className="text-text-muted hover:text-error transition-colors">
+                        {(video.status === 'draft' || video.status === 'ready') && (
+                          <button onClick={() => handlePublish(video)} disabled={isPublishing}
+                            className="text-text-muted hover:text-success transition-colors" title="Publicar no YouTube">
+                            <span className="material-symbols-outlined text-lg">publish</span>
+                          </button>
+                        )}
+                        <button onClick={() => handleDelete(video.id!)} className="text-text-muted hover:text-error transition-colors" disabled={isPublishing}>
                           <span className="material-symbols-outlined text-lg">delete</span>
                         </button>
                       </div>
