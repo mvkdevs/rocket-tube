@@ -231,7 +231,11 @@ export default function EditorPage() {
 
   const handlePublishSelected = async () => {
     const toPublish = videos.filter(v => selected.includes(v.id!) && (v.status === 'draft' || v.status === 'ready'));
-    if (!toPublish.length) return;
+    if (!toPublish.length) {
+      const count = selected.filter(id => videos.some(v => v.id === id)).length;
+      setAlerts(prev => [...prev, `Nenhum vídeo selecionado está como rascunho ou pronto. Selecione vídeos com status "Rascunho" ou "Pronto" para publicar.`]);
+      return;
+    }
 
     const remaining = quota.limit - quota.used;
     const maxCanPublish = Math.floor(remaining / UPLOAD_COST);
