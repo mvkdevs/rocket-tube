@@ -12,6 +12,7 @@ const navItems = [
   { href: '/editor', icon: 'grid_view', label: 'Editor Grid' },
   { href: '/wizard', icon: 'magic_button', label: 'Setup Wizard' },
   { href: '/settings', icon: 'settings', label: 'Configurações' },
+  { href: '/quota', icon: 'speed', label: 'Custos de Cota' },
 ];
 
 export default function SideNav() {
