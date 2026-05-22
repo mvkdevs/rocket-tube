@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { fileStore } from '@/lib/file-store';
 
 interface FileEntry {
   id: string;
@@ -53,17 +54,18 @@ export default function UploadPage() {
 
     for (const entry of toStore) {
       try {
-        await db.videos.add({
+        const videoId = await db.videos.add({
           title: entry.title,
           description: '',
           tags: [],
           fileName: entry.file.name,
-          file: entry.file,
           fileSize: entry.file.size,
           status: 'draft',
           createdAt: new Date(),
           updatedAt: new Date(),
         });
+        if (videoId === undefined) throw new Error('Falha ao obter ID do vídeo');
+        fileStore.set(videoId, entry.file);
         setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, stored: true } : f));
       } catch (err) {
         setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, error: err instanceof Error ? err.message : 'Erro ao salvar' } : f));

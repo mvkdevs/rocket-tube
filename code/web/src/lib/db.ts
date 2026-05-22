@@ -7,7 +7,6 @@ export interface Video {
   description: string;
   tags: string[];
   fileName?: string;
-  file?: File;
   fileSize?: number;
   thumbnail?: string;
   category?: string;

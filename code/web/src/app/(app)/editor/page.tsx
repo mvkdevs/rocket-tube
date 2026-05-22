@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { db, type Video } from '@/lib/db';
 import { youtube } from '@/lib/youtube';
+import { fileStore } from '@/lib/file-store';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 
@@ -102,6 +103,7 @@ export default function EditorPage() {
   };
 
   const handleDelete = async (id: number) => {
+    fileStore.delete(id);
     await db.videos.delete(id);
     setSelected(prev => prev.filter(s => s !== id));
     await loadVideos();
@@ -116,9 +118,9 @@ export default function EditorPage() {
       return;
     }
 
-    const file = video.file;
+    const file = video.id !== undefined ? fileStore.get(video.id) : undefined;
     if (!file) {
-      setAlerts(prev => [...prev, `Vídeo "${video.title}" sem arquivo disponível. Refaça o upload.`]);
+      setAlerts(prev => [...prev, `Vídeo "${video.title}" sem arquivo disponível. Selecione o arquivo novamente.`]);
       return;
     }
 
