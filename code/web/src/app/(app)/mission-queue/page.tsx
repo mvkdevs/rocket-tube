@@ -12,10 +12,10 @@ function statusColor(status: Video['status']) {
   switch (status) {
     case 'draft': return { border: 'border-text-muted', text: 'text-text-muted', bg: 'bg-text-muted/10' };
     case 'queued': return { border: 'border-warning', text: 'text-warning', bg: 'bg-warning/10' };
-    case 'uploading': return { border: 'border-info', text: 'text-info', bg: 'bg-info/10' };
+    case 'uploaded': return { border: 'border-info', text: 'text-info', bg: 'bg-info/10' };
     case 'ready': return { border: 'border-success', text: 'text-success', bg: 'bg-success/10' };
-    case 'scheduled': return { border: 'border-primary', text: 'text-primary', bg: 'bg-primary/10' };
-    case 'completed': return { border: 'border-success', text: 'text-success', bg: 'bg-success/10' };
+    case 'public': return { border: 'border-success', text: 'text-success', bg: 'bg-success/10' };
+    case 'quota_waiting': return { border: 'border-warning', text: 'text-warning', bg: 'bg-warning/10' };
     case 'failed': return { border: 'border-error', text: 'text-error', bg: 'bg-error/10' };
   }
 }
@@ -23,11 +23,11 @@ function statusColor(status: Video['status']) {
 function statusLabel(status: Video['status']) {
   const labels: Record<Video['status'], string> = {
     draft: 'Rascunho',
-    queued: 'Na Fila',
-    uploading: 'Enviando',
-    ready: 'Pronto',
-    scheduled: 'Agendado',
-    completed: 'Publicado',
+    queued: 'Em Fila',
+    uploaded: 'Enviado',
+    ready: 'Pronto para Envio',
+    public: 'Público',
+    quota_waiting: 'Aguardando Cota',
     failed: 'Falhou',
   };
   return labels[status];
@@ -42,11 +42,11 @@ export default function MissionQueuePage() {
   }, []);
 
   const groups = {
-    processing: videos.filter(v => v.status === 'uploading'),
-    queued: videos.filter(v => v.status === 'queued' || v.status === 'draft'),
+    processing: videos.filter(v => v.status === 'uploaded'),
+    queued: videos.filter(v => v.status === 'queued' || v.status === 'draft' || v.status === 'ready' || v.status === 'quota_waiting'),
     failed: videos.filter(v => v.status === 'failed'),
-    scheduled: videos.filter(v => v.status === 'scheduled'),
-    completed: videos.filter(v => v.status === 'ready' || v.status === 'completed'),
+    scheduled: videos.filter(v => v.status === 'uploaded' && v.scheduledAt),
+    completed: videos.filter(v => v.status === 'public'),
   };
 
   const scheduledDates = videos

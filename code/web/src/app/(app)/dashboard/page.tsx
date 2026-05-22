@@ -78,16 +78,15 @@ export default function DashboardPage() {
 
   const alerts: { type: 'warning' | 'error'; message: string }[] = [];
   const now = new Date();
-  const atrasados = localEntries.filter(v => v.status === 'scheduled' && v.scheduledAt && new Date(v.scheduledAt) < now);
+  const atrasados = localEntries.filter(v => v.status === 'uploaded' && v.scheduledAt && new Date(v.scheduledAt) < now);
   const falhos = localEntries.filter(v => v.status === 'failed');
-  const draftCount = localEntries.filter(v => v.status === 'draft').length;
+  const draftCount = localEntries.filter(v => v.status === 'draft' || v.status === 'ready').length;
   const publishedHere = localEntries.filter(v => v.youtubeId).length;
-  if (atrasados.length > 0) alerts.push({ type: 'warning', message: `${atrasados.length} vídeo(s) atrasado(s) — agendamento passou da data.` });
-  if (falhos.length > 0) alerts.push({ type: 'error', message: `${falhos.length} vídeo(s) com falha na publicação.` });
+  if (atrasados.length > 0) alerts.push({ type: 'warning', message: `${atrasados.length} vídeo(s) com agendamento vencido — marque como "Público" se já estão visíveis.` });
 
   const statusLabel: Record<string, string> = {
-    draft: 'Rascunho', queued: 'Na Fila', uploading: 'Enviando', ready: 'Pronto',
-    scheduled: 'Agendado', completed: 'Publicado', failed: 'Falhou',
+    draft: 'Rascunho', ready: 'Pronto para Envio', uploaded: 'Enviado', public: 'Público',
+    queued: 'Em Fila', quota_waiting: 'Aguardando Cota', failed: 'Falhou',
   };
 
   return (
@@ -231,12 +230,13 @@ export default function DashboardPage() {
                   <h4 className="text-sm font-bold truncate">{v.title}</h4>
                   <p className="text-xs text-text-muted flex items-center gap-2">
                     <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      v.status === 'failed' ? 'bg-error/10 text-error' :
-                      v.status === 'draft' ? 'bg-surface-container-high text-text-muted' :
-                      v.status === 'scheduled' ? 'bg-warning/10 text-warning' :
-                      v.status === 'ready' || v.status === 'completed' ? 'bg-success/10 text-success' :
-                      'bg-info/10 text-info'
-                    }`}>{statusLabel[v.status] || v.status}</span>
+                       v.status === 'failed' ? 'bg-error/10 text-error' :
+                       v.status === 'draft' ? 'bg-surface-container-high text-text-muted' :
+                       v.status === 'uploaded' ? 'bg-info/10 text-info' :
+                       v.status === 'ready' || v.status === 'public' ? 'bg-success/10 text-success' :
+                       v.status === 'quota_waiting' ? 'bg-warning/10 text-warning' :
+                       'bg-info/10 text-info'
+                     }`}>{statusLabel[v.status] || v.status}</span>
                     {v.scheduledAt && new Date(v.scheduledAt).toLocaleDateString('pt-BR')}
                     {v.fileSize && ` · ${(v.fileSize / 1e6).toFixed(1)} MB`}
                   </p>

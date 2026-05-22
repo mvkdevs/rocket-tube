@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 
 const UPLOAD_COST = 1600;
+const UPDATE_COST = 1;
 
 export default function EditorPage() {
   const { isLoggedIn } = useAuth();
@@ -44,7 +45,6 @@ export default function EditorPage() {
     } else if (bulkAction === 'schedule') {
       if (!bulkDateValue) return;
       updates.scheduledAt = new Date(bulkDateValue);
-      updates.status = 'scheduled';
     } else return;
 
     for (const id of selected) {
@@ -69,10 +69,10 @@ export default function EditorPage() {
       const all = await db.videos.toArray();
       setVideos(all);
       const now = new Date();
-      const atrasados = all.filter(v => v.status === 'scheduled' && v.scheduledAt && new Date(v.scheduledAt) < now);
+      const atrasados = all.filter(v => v.status === 'uploaded' && v.scheduledAt && new Date(v.scheduledAt) < now);
       const falhos = all.filter(v => v.status === 'failed');
       const msgs: string[] = [];
-      if (atrasados.length) msgs.push(`${atrasados.length} vídeo(s) atrasado(s) — agendamento passou da data.`);
+      if (atrasados.length) msgs.push(`${atrasados.length} vídeo(s) com agendamento vencido — marque como "Público" se já estão visíveis no YouTube.`);
       if (falhos.length) msgs.push(`${falhos.length} vídeo(s) com falha na publicação.`);
       setAlerts(msgs);
       setQuota(await youtube.getQuota());
@@ -134,7 +134,7 @@ export default function EditorPage() {
         ...(tagsRaw !== undefined && { tags: tagsRaw.split(',').map(t => t.trim()).filter(Boolean) }),
         ...(desc !== undefined && { description: desc }),
         ...(category !== undefined && { category }),
-        ...(scheduledRaw ? { scheduledAt: new Date(scheduledRaw), status: scheduledRaw ? 'scheduled' : undefined } : {}),
+        ...(scheduledRaw ? { scheduledAt: new Date(scheduledRaw) } : {}),
         updatedAt: new Date(),
       });
     }
@@ -173,55 +173,79 @@ export default function EditorPage() {
   const handlePublish = async (video: Video) => {
     if (publishing || video.id === undefined) return;
 
+    const needsUpload = !video.youtubeUrl;
+    const cost = needsUpload ? UPLOAD_COST : UPDATE_COST;
+
     const remaining = quota.limit - quota.used;
-    if (remaining < UPLOAD_COST) {
-      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${quota.limit}). Aguarde até amanhã.`]);
+    if (remaining < cost) {
+      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${quota.limit}).`]);
       return;
     }
 
-    const file = video.file;
-    if (!file) {
-      setAlerts(prev => [...prev, `Vídeo "${video.title}" sem arquivo disponível. Refaça o upload.`]);
-      return;
-    }
+    if (needsUpload) {
+      const file = video.file;
+      if (!file) {
+        setAlerts(prev => [...prev, `Vídeo "${video.title}" sem arquivo disponível. Refaça o upload.`]);
+        return;
+      }
 
-    setPublishing(video.id);
-    setPublishProgress(prev => ({ ...prev, [video.id!]: 0 }));
+      setPublishing(video.id);
+      setPublishProgress(prev => ({ ...prev, [video.id!]: 0 }));
 
-    try {
-      await db.videos.update(video.id, { status: 'uploading', updatedAt: new Date() });
+      try {
+        const result = await youtube.uploadVideo(
+          file,
+          {
+            title: video.title,
+            description: video.description,
+            tags: video.tags || [],
+            privacyStatus: video.scheduledAt ? 'public' : 'private',
+            publishAt: video.scheduledAt ? new Date(video.scheduledAt).toISOString() : undefined,
+          },
+          (progress) => {
+            setPublishProgress(prev => ({ ...prev, [video.id!]: progress }));
+          },
+        );
 
-      const result = await youtube.uploadVideo(
-        file,
-        {
+        const youtubeUrl = `https://www.youtube.com/watch?v=${result.id}`;
+        const thumbUrl = `https://img.youtube.com/vi/${result.id}/default.jpg`;
+
+        await db.videos.update(video.id, {
+          youtubeId: result.id,
+          youtubeUrl,
+          thumbnailUrl: thumbUrl,
+          status: 'uploaded',
+          uploadedAt: new Date(),
+          updatedAt: new Date(),
+        });
+
+        setAlerts(prev => [...prev, `"${video.title}" enviado ao YouTube! ${youtubeUrl}`]);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Erro ao publicar';
+        await db.videos.update(video.id, { status: 'failed', errorMessage: msg, updatedAt: new Date() });
+        setAlerts(prev => [...prev, `Falha ao enviar "${video.title}": ${msg}`]);
+      }
+    } else {
+      setPublishing(video.id);
+
+      try {
+        await youtube.updateVideo(video.youtubeId!, {
           title: video.title,
           description: video.description,
           tags: video.tags || [],
-          privacyStatus: video.scheduledAt ? 'public' : 'private',
-          publishAt: video.scheduledAt ? new Date(video.scheduledAt).toISOString() : undefined,
-        },
-        (progress) => {
-          setPublishProgress(prev => ({ ...prev, [video.id!]: progress }));
-        },
-      );
+          category: video.category,
+        });
 
-      const youtubeUrl = `https://www.youtube.com/watch?v=${result.id}`;
-      const thumbUrl = `https://img.youtube.com/vi/${result.id}/default.jpg`;
+        await db.videos.update(video.id, {
+          status: 'uploaded',
+          updatedAt: new Date(),
+        });
 
-      await db.videos.update(video.id, {
-        youtubeId: result.id,
-        youtubeUrl,
-        thumbnailUrl: thumbUrl,
-        status: video.scheduledAt ? 'completed' : 'ready',
-        uploadedAt: new Date(),
-        updatedAt: new Date(),
-      });
-
-      setAlerts(prev => [...prev, `"${video.title}" publicado com sucesso! ${youtubeUrl}`]);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Erro ao publicar';
-      await db.videos.update(video.id, { status: 'failed', errorMessage: msg, updatedAt: new Date() });
-      setAlerts(prev => [...prev, `Falha ao publicar "${video.title}": ${msg}`]);
+        setAlerts(prev => [...prev, `"${video.title}" atualizado no YouTube!`]);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Erro ao atualizar';
+        setAlerts(prev => [...prev, `Falha ao atualizar "${video.title}": ${msg}`]);
+      }
     }
 
     setPublishing(null);
@@ -230,24 +254,27 @@ export default function EditorPage() {
   };
 
   const handlePublishSelected = async () => {
-    const toPublish = videos.filter(v => selected.includes(v.id!) && (v.status === 'draft' || v.status === 'ready'));
-    if (!toPublish.length) {
-      const count = selected.filter(id => videos.some(v => v.id === id)).length;
-      setAlerts(prev => [...prev, `Nenhum vídeo selecionado está como rascunho ou pronto. Selecione vídeos com status "Rascunho" ou "Pronto" para publicar.`]);
+    const toUpload = videos.filter(v => selected.includes(v.id!) && !v.youtubeUrl);
+    const toUpdate = videos.filter(v => selected.includes(v.id!) && !!v.youtubeUrl);
+    if (!toUpload.length && !toUpdate.length) {
+      setAlerts(prev => [...prev, `Nenhum vídeo selecionado precisa de ação. Selecione vídeos sem URL do YouTube para enviar, ou com URL para atualizar.`]);
       return;
     }
 
     const remaining = quota.limit - quota.used;
-    const maxCanPublish = Math.floor(remaining / UPLOAD_COST);
-    if (maxCanPublish <= 0) {
-      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${quota.limit}). Aguarde até amanhã.`]);
+    const uploadCost = toUpload.length * UPLOAD_COST;
+    const updateCost = toUpdate.length * UPDATE_COST;
+    const totalCost = uploadCost + updateCost;
+
+    if (totalCost > remaining) {
+      setAlerts(prev => [...prev, `Cota insuficiente: precisa de ${totalCost}, tem apenas ${remaining}. Reduza a seleção.`]);
       return;
     }
-    if (toPublish.length > maxCanPublish) {
-      setAlerts(prev => [...prev, `Cota insuficiente para publicar ${toPublish.length} vídeo(s). Só é possível publicar ${maxCanPublish} vídeo(s) hoje (cada upload custa ${UPLOAD_COST} unidades).`]);
-    }
 
-    for (const v of toPublish.slice(0, maxCanPublish)) {
+    for (const v of toUpload) {
+      await handlePublish(v);
+    }
+    for (const v of toUpdate) {
       await handlePublish(v);
     }
 
@@ -260,19 +287,19 @@ export default function EditorPage() {
   const statusBadge = (status: string) => {
     const styles: Record<string, string> = {
       ready: 'bg-[#22C55E]/10 text-[#22C55E] border border-[#22C55E]/20',
-      completed: 'bg-[#22C55E]/10 text-[#22C55E] border border-[#22C55E]/20',
-      scheduled: 'bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/20',
-      draft: 'bg-[#e5bdbe]/10 text-[#CBD5E1] border border-[#CBD5E1]/20',
+      uploaded: 'bg-[#3B82F6]/10 text-[#3B82F6] border border-[#3B82F6]/20',
+      public: 'bg-[#22C55E]/10 text-[#22C55E] border border-[#22C55E]/20',
+      draft: 'bg-[#CBD5E1]/10 text-[#CBD5E1] border border-[#CBD5E1]/20',
       queued: 'bg-[#3B82F6]/10 text-[#3B82F6] border border-[#3B82F6]/20',
-      uploading: 'bg-[#3B82F6]/10 text-[#3B82F6] border border-[#3B82F6]/20',
+      quota_waiting: 'bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/20',
       failed: 'bg-[#EF4444]/10 text-[#EF4444] border border-[#EF4444]/20',
     };
     return styles[status] || styles.draft;
   };
 
   const statusLabel: Record<string, string> = {
-    draft: 'Rascunho', queued: 'Na Fila', uploading: 'Enviando', ready: 'Pronto',
-    scheduled: 'Agendado', completed: 'Publicado', failed: 'Falhou',
+    draft: 'Rascunho', ready: 'Pronto para Envio', uploaded: 'Enviado', public: 'Público',
+    queued: 'Em Fila', quota_waiting: 'Aguardando Cota', failed: 'Falhou',
   };
 
   const formatScheduled = (d: Date | undefined | null) => {
@@ -344,7 +371,7 @@ export default function EditorPage() {
             <div className="w-[1px] h-6 bg-border-subtle mx-1" />
             <button onClick={handlePublishSelected} disabled={publishing !== null || selected.length === 0}
               className="px-4 py-1.5 text-sm font-bold bg-success text-white rounded hover:bg-[#16a34a] transition-all flex items-center gap-2 disabled:opacity-50">
-              <span className="material-symbols-outlined text-sm">publish</span>Publicar no YouTube
+              <span className="material-symbols-outlined text-sm">publish</span>Enviar / Atualizar no YouTube
             </button>
           </div>
         </div>
@@ -505,12 +532,11 @@ export default function EditorPage() {
                             <span className="material-symbols-outlined text-lg">play_circle</span>
                           </button>
                         )}
-                        {(video.status === 'draft' || video.status === 'ready') && (
-                          <button onClick={() => handlePublish(video)} disabled={isPublishing}
-                            className="text-text-muted hover:text-success transition-colors" title="Publicar no YouTube">
-                            <span className="material-symbols-outlined text-lg">publish</span>
-                          </button>
-                        )}
+                        <button onClick={() => handlePublish(video)} disabled={isPublishing}
+                          className="text-text-muted hover:text-success transition-colors"
+                          title={video.youtubeUrl ? 'Atualizar no YouTube' : 'Enviar para o YouTube'}>
+                          <span className="material-symbols-outlined text-lg">{video.youtubeUrl ? 'sync' : 'publish'}</span>
+                        </button>
                         {video.youtubeId && (
                           <a href={video.youtubeUrl} target="_blank" rel="noopener noreferrer"
                             className="text-text-muted hover:text-primary transition-colors" title="Abrir no YouTube">

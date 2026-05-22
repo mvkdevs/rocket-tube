@@ -13,7 +13,7 @@ export interface Video {
   thumbnailUrl?: string;
   youtubeUrl?: string;
   category?: string;
-  status: 'draft' | 'queued' | 'uploading' | 'ready' | 'scheduled' | 'completed' | 'failed';
+  status: 'draft' | 'ready' | 'uploaded' | 'public' | 'queued' | 'quota_waiting' | 'failed';
   scheduledAt?: Date;
   uploadedAt?: Date;
   completedAt?: Date;

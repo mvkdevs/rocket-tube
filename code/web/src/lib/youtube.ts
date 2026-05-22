@@ -201,4 +201,22 @@ export const youtube = {
       xhr.send(form);
     });
   },
+
+  async updateVideo(
+    videoId: string,
+    metadata: { title: string; description: string; tags: string[]; category?: string },
+  ): Promise<void> {
+    const body: Record<string, unknown> = {
+      id: videoId,
+      snippet: { title: metadata.title, description: metadata.description, tags: metadata.tags },
+    };
+    if (metadata.category) {
+      (body.snippet as Record<string, unknown>).categoryId = metadata.category;
+    }
+    await youtubeFetch('/youtube/v3/videos?part=snippet', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json' },
+    });
+  },
 };
