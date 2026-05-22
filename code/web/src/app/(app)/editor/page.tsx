@@ -29,6 +29,7 @@ export default function EditorPage() {
   const [bulkTagValue, setBulkTagValue] = useState('');
   const [bulkCategoryValue, setBulkCategoryValue] = useState('');
   const [bulkDateValue, setBulkDateValue] = useState('');
+  const [gridKey, setGridKey] = useState(0);
 
   const applyBulkAction = async () => {
     if (!selected.length) return;
@@ -93,6 +94,7 @@ export default function EditorPage() {
       setThumbUrls(thumbs);
     } catch { setVideos([]); }
     setLoading(false);
+    setGridKey(prev => prev + 1);
   }, []);
 
   useEffect(() => {
@@ -408,7 +410,7 @@ export default function EditorPage() {
       ) : (
         <>
           <div className="flex-1 overflow-auto">
-            <div className="min-w-[1400px]">
+            <div key={gridKey} className="min-w-[1400px]">
               <div className="grid grid-cols-[48px_200px_1.5fr_2fr_1fr_1fr_1.2fr_100px] sticky top-0 z-30 bg-surface-container-high border-b border-border-subtle">
                 <div className="p-3 flex justify-center">
                   <input type="checkbox" className="rounded border-border-subtle bg-surface-dim text-primary focus:ring-primary"
