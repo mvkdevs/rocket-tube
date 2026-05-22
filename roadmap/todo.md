@@ -20,12 +20,12 @@
 ## Fase Atual: API (NestJS + Supabase + BullMQ)
 
 **Início:** 2026-05-22
-**Progresso:** 0% (0/11 tarefas)
+**Progresso:** 9% (1/11 tarefas)
 
 ### Tasks
 | # | Tarefa | Status | Início | Término | Commit |
 |---|--------|--------|--------|---------|--------|
-| 1.1 | `nest new code/api` | Pendente | — | — | — |
+| 1.1 | `nest new code/api` | ✅ | 2026-05-22 | 2026-05-22 | |
 | 1.2 | Configurar Supabase (projeto, schema) | Pendente | — | — | — |
 | 1.3 | Configurar Prisma ORM + migrations | Pendente | — | — | — |
 | 1.4 | Configurar Redis + BullMQ | Pendente | — | — | — |
