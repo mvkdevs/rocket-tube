@@ -269,7 +269,7 @@ export default function MissionQueuePage() {
       {/* FAB */}
       <div className="fixed bottom-8 right-8 z-50">
         <button className="group bg-primary text-black w-14 h-14 rounded-full shadow-[0_0_30px_rgba(255,179,182,0.3)] flex items-center justify-center hover:scale-110 active:scale-95 transition-all">
-          <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>bolt</span>
+          <span className="material-symbols-outlined" style={{ fontVariationSettings: '"FILL" 1' }}>bolt</span>
         </button>
       </div>
     </div>

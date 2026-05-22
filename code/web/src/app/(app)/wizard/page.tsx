@@ -51,7 +51,7 @@ export default function WizardPage() {
             {/* Header */}
             <div className="flex justify-between items-center mb-8">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>rocket_launch</span>
+                <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: '"FILL" 1' }}>rocket_launch</span>
                 <span className="font-heading text-2xl tracking-tight">RocketTube</span>
               </div>
               <div className="flex gap-2">
@@ -73,7 +73,7 @@ export default function WizardPage() {
                 <div className="relative group rounded-lg overflow-hidden border border-border-subtle aspect-video mb-8 cursor-pointer">
                   <div className="w-full h-full bg-gradient-to-br from-surface-container to-surface-card flex items-center justify-center">
                     <div className="w-16 h-16 bg-primary-container text-on-primary-container rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                      <span className="material-symbols-outlined text-4xl" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
+                      <span className="material-symbols-outlined text-4xl" style={{ fontVariationSettings: '"FILL" 1' }}>play_arrow</span>
                     </div>
                   </div>
                 </div>
@@ -141,7 +141,7 @@ export default function WizardPage() {
                 {!validating && validationResult === 'success' && (
                   <div className="py-8">
                     <div className="w-20 h-20 bg-success/20 text-success rounded-full flex items-center justify-center mb-6 mx-auto">
-                      <span className="material-symbols-outlined text-5xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                      <span className="material-symbols-outlined text-5xl" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
                     </div>
                     <h2 className="font-heading text-3xl mb-2">Conexão Estabelecida!</h2>
                     <p className="text-text-muted mb-8">Sua API Key foi validada com sucesso. O RocketTube agora tem acesso total ao YouTube Data API.</p>
@@ -151,7 +151,7 @@ export default function WizardPage() {
                 {!validating && validationResult === 'error' && (
                   <div className="py-8">
                     <div className="w-20 h-20 bg-error/20 text-error rounded-full flex items-center justify-center mb-6 mx-auto">
-                      <span className="material-symbols-outlined text-5xl" style={{ fontVariationSettings: "'FILL' 1" }}>error</span>
+                      <span className="material-symbols-outlined text-5xl" style={{ fontVariationSettings: '"FILL" 1' }}>error</span>
                     </div>
                     <h2 className="font-heading text-3xl mb-2">Chave Inválida</h2>
                     <p className="text-text-muted mb-8">Não foi possível conectar com o servidor do YouTube. Verifique se a chave está correta ou se possui as permissões necessárias.</p>

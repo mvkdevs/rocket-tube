@@ -16,7 +16,7 @@ export default function LandingPage() {
       <header className="fixed top-0 left-0 right-0 z-50 bg-[#0f131d]/80 backdrop-blur-md border-b border-[#2D3748] h-16 flex items-center px-6">
         <div className="max-w-[1280px] w-full mx-auto flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#e11d48] text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>rocket_launch</span>
+            <span className="material-symbols-outlined text-[#e11d48] text-3xl" style={{ fontVariationSettings: '"FILL" 1' }}>rocket_launch</span>
             <span className="font-heading text-2xl font-bold text-[#F1F5F9] tracking-tight">RocketTube</span>
           </div>
           <nav className="hidden md:flex items-center gap-8">
@@ -71,7 +71,7 @@ export default function LandingPage() {
                   <div className="text-[10px] font-mono text-[#CBD5E1] uppercase tracking-widest">Dashboard de Processamento</div>
                 </div>
                 <div className="aspect-video bg-gradient-to-br from-[#1c1f2a] to-[#0f131d] flex items-center justify-center">
-                  <span className="material-symbols-outlined text-6xl text-[#e11d48]/30" style={{ fontVariationSettings: "'FILL' 1" }}>rocket_launch</span>
+                  <span className="material-symbols-outlined text-6xl text-[#e11d48]/30" style={{ fontVariationSettings: '"FILL" 1' }}>rocket_launch</span>
                 </div>
               </div>
             </div>
@@ -140,13 +140,13 @@ export default function LandingPage() {
             <div className="bg-[#1c1f2a] p-12 rounded-3xl border border-[#2D3748] flex flex-col lg:flex-row gap-12 items-center">
               <div className="lg:w-1/3">
                 <div className="w-full h-80 bg-gradient-to-br from-[#e11d48]/20 to-[#ec6a06]/20 rounded-2xl flex items-center justify-center">
-                  <span className="material-symbols-outlined text-6xl text-[#e11d48]/40" style={{ fontVariationSettings: "'FILL' 1" }}>person</span>
+                  <span className="material-symbols-outlined text-6xl text-[#e11d48]/40" style={{ fontVariationSettings: '"FILL" 1' }}>person</span>
                 </div>
               </div>
               <div className="lg:w-2/3 space-y-6">
                 <div className="flex text-[#F59E0B]">
                   {[...Array(5)].map((_, i) => (
-                    <span key={i} className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                    <span key={i} className="material-symbols-outlined" style={{ fontVariationSettings: '"FILL" 1' }}>star</span>
                   ))}
                 </div>
                 <blockquote className="text-2xl font-heading text-[#F1F5F9] italic leading-relaxed">
@@ -184,7 +184,7 @@ export default function LandingPage() {
         <div className="max-w-[1280px] mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-12">
           <div className="col-span-2 md:col-span-1 space-y-6">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#e11d48] text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>rocket_launch</span>
+              <span className="material-symbols-outlined text-[#e11d48] text-3xl" style={{ fontVariationSettings: '"FILL" 1' }}>rocket_launch</span>
               <span className="font-heading text-2xl font-bold text-[#F1F5F9] tracking-tight">RocketTube</span>
             </div>
             <p className="text-[#CBD5E1] text-sm">A plataforma líder em automação de conteúdo para a nova economia criativa.</p>

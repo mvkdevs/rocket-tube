@@ -20,7 +20,7 @@ export default function SideNav() {
       {/* Logo */}
       <div className="mb-10 px-2 flex items-center gap-3">
         <div className="w-10 h-10 bg-gradient-to-br from-primary-container to-tertiary-container rounded-lg flex items-center justify-center">
-          <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>rocket_launch</span>
+          <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: '"FILL" 1' }}>rocket_launch</span>
         </div>
         <div>
           <h1 className="text-heading text-2xl font-bold text-primary leading-none">RocketTube</h1>
