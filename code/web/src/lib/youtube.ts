@@ -149,17 +149,21 @@ export const youtube = {
 
   async uploadVideo(
     file: File,
-    metadata: { title: string; description: string; tags: string[]; privacyStatus: string },
+    metadata: { title: string; description: string; tags: string[]; privacyStatus: string; publishAt?: string },
     onProgress?: (progress: number) => void,
   ): Promise<{ id: string }> {
     await loadQuota();
     const token = getToken();
     if (!token) throw new Error('Token do YouTube não encontrado');
 
-    const metadataBody = {
+    const metadataBody: Record<string, unknown> = {
       snippet: { title: metadata.title, description: metadata.description, tags: metadata.tags },
       status: { privacyStatus: metadata.privacyStatus },
     };
+
+    if (metadata.publishAt) {
+      (metadataBody.status as Record<string, unknown>).publishAt = metadata.publishAt;
+    }
 
     const form = new FormData();
     const metadataBlob = new Blob([JSON.stringify(metadataBody)], { type: 'application/json' });

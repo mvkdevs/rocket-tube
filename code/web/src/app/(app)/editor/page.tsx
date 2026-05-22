@@ -197,7 +197,8 @@ export default function EditorPage() {
           title: video.title,
           description: video.description,
           tags: video.tags || [],
-          privacyStatus: video.scheduledAt ? 'private' : 'unlisted',
+          privacyStatus: video.scheduledAt ? 'public' : 'private',
+          publishAt: video.scheduledAt ? new Date(video.scheduledAt).toISOString() : undefined,
         },
         (progress) => {
           setPublishProgress(prev => ({ ...prev, [video.id!]: progress }));
@@ -211,8 +212,8 @@ export default function EditorPage() {
         youtubeId: result.id,
         youtubeUrl,
         thumbnailUrl: thumbUrl,
-        status: video.scheduledAt ? 'scheduled' : 'ready',
-        uploadedAt: video.scheduledAt ? undefined : new Date(),
+        status: video.scheduledAt ? 'completed' : 'ready',
+        uploadedAt: new Date(),
         updatedAt: new Date(),
       });
 
@@ -316,17 +317,17 @@ export default function EditorPage() {
             <h2 className="font-heading text-2xl text-primary mr-4">Grade de Edição em Massa</h2>
             <div className="h-8 w-[1px] bg-border-subtle mx-2" />
             <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'tags' ? null : 'tags'); }}
-              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all ${bulkAction === 'tags' ? 'bg-primary/25 border-primary text-primary shadow-sm ring-1 ring-primary/30 font-bold' : 'bg-surface-card border-border-subtle hover:border-primary hover:text-on-surface'}`}
+              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all ${bulkAction === 'tags' ? 'bg-primary/45 border-primary text-primary font-bold shadow-sm ring-2 ring-primary/50' : 'bg-surface-card border-border-subtle hover:border-text-muted'}`}
               disabled={!selected.length}>
-              <span className="material-symbols-outlined text-sm">{bulkAction === 'tags' ? 'local_offer' : 'local_offer'}</span>Tags
+              <span className="material-symbols-outlined text-sm">local_offer</span>Tags
             </button>
             <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'category' ? null : 'category'); }}
-              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all ${bulkAction === 'category' ? 'bg-primary/25 border-primary text-primary shadow-sm ring-1 ring-primary/30 font-bold' : 'bg-surface-card border-border-subtle hover:border-primary hover:text-on-surface'}`}
+              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all ${bulkAction === 'category' ? 'bg-primary/45 border-primary text-primary font-bold shadow-sm ring-2 ring-primary/50' : 'bg-surface-card border-border-subtle hover:border-text-muted'}`}
               disabled={!selected.length}>
               <span className="material-symbols-outlined text-sm">category</span>Categoria
             </button>
             <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'schedule' ? null : 'schedule'); }}
-              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all ${bulkAction === 'schedule' ? 'bg-primary/25 border-primary text-primary shadow-sm ring-1 ring-primary/30 font-bold' : 'bg-surface-card border-border-subtle hover:border-primary hover:text-on-surface'}`}
+              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all ${bulkAction === 'schedule' ? 'bg-primary/45 border-primary text-primary font-bold shadow-sm ring-2 ring-primary/50' : 'bg-surface-card border-border-subtle hover:border-text-muted'}`}
               disabled={!selected.length}>
               <span className="material-symbols-outlined text-sm">calendar_month</span>Agendar
             </button>
