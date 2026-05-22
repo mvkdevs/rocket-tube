@@ -150,4 +150,30 @@
 
 ---
 
+## ADR-008: Cliente-side storage + YouTube upload direto (Pendente)
+
+**Data:** 22/05/2026  
+**Status:** ⏳ Pendente — documentado para decisão futura
+
+**Problema:** Vercel Hobby não suporta NestJS, SQLite persistente nem upload de arquivos grandes.
+
+**Decisão proposta:**
+- Backend NestJS → migrar para Next.js API Routes (serverless, cabe no Hobby)
+- SQLite → substituir por IndexedDB no navegador (dados do usuário ficam no dispositivo)
+- Upload YouTube → direto do frontend via `fetch()` para YouTube Data API, sem passar pelo backend
+- Token de acesso Google → armazenado no `localStorage` (nunca enviado ao servidor)
+- Backend reduzido a uma única função: trocar código OAuth por token (`POST /api/auth/google/code`)
+
+**Por que:**
+- Plano Hobby da Vercel não permite execução contínua nem filesystem persistente
+- Modelo BYOK + dados no dispositivo elimina necessidade de servidor de aplicação
+- YouTube Data API chamada diretamente do navegador usando o token do próprio usuário
+
+**Blocos:**
+- IndexedDB (ou Dexie.js) para armazenar vídeos, agendamentos, regras
+- YouTube Data API v3 `videos.insert` com upload direto do browser
+- Refresh token para YouTube quando o access token expirar
+
+---
+
 *Registro iniciado em: 2026-05-22*

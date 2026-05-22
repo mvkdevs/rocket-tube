@@ -5,9 +5,9 @@ import {
   useContext,
   useState,
   useCallback,
+  useEffect,
   type ReactNode,
 } from 'react';
-import { api, setToken, clearToken, isAuthenticated } from '@/lib/api';
 
 interface User {
   id: string;
@@ -19,39 +19,62 @@ interface User {
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (idToken: string) => Promise<void>;
+  login: (code: string) => Promise<void>;
   logout: () => void;
   isLoggedIn: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-function getInitialUser(): User | null {
+function getStoredUser(): User | null {
   if (typeof window === 'undefined') return null;
-  const stored = localStorage.getItem('rocket-tube-user');
-  if (stored && isAuthenticated()) {
-    try {
-      return JSON.parse(stored);
-    } catch {
-      return null;
-    }
+  try {
+    const raw = localStorage.getItem('rocket-tube-user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(getInitialUser);
-  const [loading] = useState(false);
+  const [user, setUser] = useState<User | null>(getStoredUser);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const hasToken = !!localStorage.getItem('rocket-tube-google-token');
+    const stored = getStoredUser();
+    if (!hasToken || !stored) {
+      localStorage.removeItem('rocket-tube-google-token');
+      localStorage.removeItem('rocket-tube-user');
+      setUser(null);
+    }
+    setLoading(false);
+  }, []);
 
   const login = useCallback(async (code: string) => {
-    const res = await api.auth.googleCodeLogin(code);
-    setToken(res.accessToken);
-    localStorage.setItem('rocket-tube-user', JSON.stringify(res.user));
-    setUser(res.user);
+    const res = await fetch('/api/auth/google-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Falha na autenticação');
+    }
+
+    const data = await res.json();
+    localStorage.setItem('rocket-tube-google-token', data.accessToken);
+    if (data.refreshToken) {
+      localStorage.setItem('rocket-tube-google-refresh', data.refreshToken);
+    }
+    localStorage.setItem('rocket-tube-user', JSON.stringify(data.user));
+    setUser(data.user);
   }, []);
 
   const logout = useCallback(() => {
-    clearToken();
+    localStorage.removeItem('rocket-tube-google-token');
+    localStorage.removeItem('rocket-tube-google-refresh');
     localStorage.removeItem('rocket-tube-user');
     setUser(null);
     window.location.replace('/login');

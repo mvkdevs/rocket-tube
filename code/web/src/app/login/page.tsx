@@ -33,7 +33,7 @@ export default function LoginPage() {
       try {
         const client = (window as any).google!.accounts.oauth2.initCodeClient({
           client_id: clientId,
-          scope: 'openid email profile',
+          scope: 'openid email profile https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
           ux_mode: 'popup',
           callback: async (response: { code?: string; error?: string }) => {
             if (response.code) {

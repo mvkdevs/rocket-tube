@@ -1,0 +1,57 @@
+import Dexie, { type EntityTable } from 'dexie';
+
+export interface Video {
+  id?: number;
+  youtubeId?: string;
+  title: string;
+  description: string;
+  tags: string[];
+  fileName?: string;
+  file?: File;
+  fileSize?: number;
+  thumbnail?: string;
+  category?: string;
+  status: 'draft' | 'queued' | 'uploading' | 'ready' | 'scheduled' | 'completed' | 'failed';
+  scheduledAt?: Date;
+  uploadedAt?: Date;
+  completedAt?: Date;
+  errorMessage?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ScheduleRule {
+  id?: number;
+  title: string;
+  frequency: 'daily' | 'weekdays' | 'weekly' | 'interval';
+  weekDays?: number[];
+  intervalDays?: number;
+  time: string;
+  timezone: string;
+  enabled: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ApiKey {
+  id?: number;
+  name: string;
+  key: string;
+  quotaUsed: number;
+  quotaLimit: number;
+  createdAt: Date;
+}
+
+const db = new Dexie('RocketTube') as Dexie & {
+  videos: EntityTable<Video, 'id'>;
+  scheduleRules: EntityTable<ScheduleRule, 'id'>;
+  apiKeys: EntityTable<ApiKey, 'id'>;
+};
+
+db.version(1).stores({
+  videos: '++id, youtubeId, status, scheduledAt, createdAt',
+  scheduleRules: '++id, enabled',
+  apiKeys: '++id, name',
+});
+
+export { db };
