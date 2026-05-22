@@ -73,7 +73,7 @@ rocket-tube/
 
 ---
 
-## Fase 1: API (NestJS + Supabase + BullMQ)
+## Fase 1: API (NestJS + TypeORM + YouTube Data API)
 **Ordem de build:** 1º — Backend do sistema
 
 **Status:** 🟡 Ativa (fase atual)
@@ -82,11 +82,13 @@ rocket-tube/
 | Tecnologia | Uso |
 |------------|-----|
 | NestJS | Framework backend |
-| Supabase | Banco (PostgreSQL) + Storage + Auth |
-| Prisma ORM | Schema e migrations |
-| Redis + BullMQ | Fila de processamento |
+| TypeORM + SQLite | ORM (dev); PostgreSQL em produção |
 | YouTube Data API v3 | API externa |
 | JWT + Google OAuth | Autenticação |
+| AES-256-GCM | Criptografia BYOK |
+| ~~Supabase~~ | *(adiado)* |
+| ~~Prisma ORM~~ | *(adiado)* |
+| ~~Redis + BullMQ~~ | *(adiado)* |
 
 ### Módulos
 ```
@@ -94,25 +96,25 @@ api/src/
 ├── auth/           # Google OAuth + JWT
 ├── api-keys/       # BYOK (cadastro, validação, criptografia)
 ├── videos/         # CRUD vídeos + Signed URLs
-├── queue/          # BullMQ worker + jobs
-├── channels/       # Múltiplos canais do YouTube
-└── dashboard/      # Métricas e status
+├── queue/          # BullMQ worker + jobs (pendente)
+├── channels/       # Múltiplos canais do YouTube (pendente)
+└── dashboard/      # Métricas e status (pendente)
 ```
 
 ### Tasks
-| # | Tarefa | Status | Data | Commit |
-|---|--------|--------|------|--------|
-| 1.1 | `nest new code/api` | Pendente | — | — |
-| 1.2 | Configurar Supabase (projeto, schema) | Pendente | — | — |
-| 1.3 | Configurar Prisma ORM + migrations | Pendente | — | — |
-| 1.4 | Configurar Redis + BullMQ | Pendente | — | — |
-| 1.5 | Módulo Auth (Google OAuth + JWT guard) | Pendente | — | — |
-| 1.6 | Módulo API Keys (BYOK - criptografia + validação YouTube API) | Pendente | — | — |
-| 1.7 | Módulo Videos (CRUD + geração Signed URLs) | Pendente | — | — |
-| 1.8 | Módulo Queue (BullMQ worker para YouTube API) | Pendente | — | — |
-| 1.9 | Tratamento de erro 403 (quotaExceeded) com reagendamento | Pendente | — | — |
-| 1.10 | Política de expurgo (deletar do storage pós-upload YouTube) | Pendente | — | — |
-| 1.11 | Testes unitários e de integração | Pendente | — | — |
+| # | Tarefa | Status | Início | Término | Commit |
+|---|--------|--------|--------|---------|--------|
+| 1.1 | `nest new code/api` | ✅ | 2026-05-22 11:49:29 | 2026-05-22 12:00:10 | `7231862` |
+| 1.2 | ~~Supabase~~ *(adiado)* | ⏳ | — | — | — |
+| 1.3 | ~~Prisma~~ *(adiado)* | ⏳ | — | — | — |
+| 1.4 | ~~Redis + BullMQ~~ *(adiado)* | ⏳ | — | — | — |
+| 1.5 | Módulo Auth (Google OAuth + JWT guard) | ✅ | 2026-05-22 12:00:10 | 2026-05-22 12:08:17 | `3ff2e27` |
+| 1.6 | Módulo API Keys (BYOK - criptografia + validação YouTube API) | ✅ | 2026-05-22 12:00:10 | 2026-05-22 12:08:17 | `3ff2e27` |
+| 1.7 | TypeORM config (entidades prontas, DB inativo) | ✅ | 2026-05-22 12:00:10 | 2026-05-22 12:08:17 | `3ff2e27` |
+| 1.8 | Módulo Videos (CRUD + Signed URLs) | ✅ | 2026-05-22 12:08:17 | 2026-05-22 12:12:47 | `4299b2d` |
+| 1.9 | Módulo Queue (BullMQ worker para YouTube API) | Pendente | — | — | — |
+| 1.10 | Tratamento erro 403 (quotaExceeded) + expurgo | Pendente | — | — | — |
+| 1.11 | Testes unitários e de integração | Pendente | — | — | — |
 
 ### Critérios de Sucesso
 - Upload de 6+ vídeos em lote via API
@@ -330,4 +332,4 @@ web/app/
 
 *Consolidado dos documentos: roadmap.md, plano-de-execucao.md, TODO.md*
 *Baseado nos .docx: "🚀 Roadmap_ MvK RocketTube.docx" e "🚀 Plano de Produto_ MvK YouTube Rocket.docx"*
-*Última atualização: 2026-05-22*
+*Última atualização: 2026-05-22 12:13*
