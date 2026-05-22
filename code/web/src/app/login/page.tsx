@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 
@@ -10,33 +10,57 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (isLoggedIn) router.replace('/dashboard');
-  }, [isLoggedIn, router]);
+  if (isLoggedIn) {
+    router.replace('/dashboard');
+    return null;
+  }
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = () => {
     setError(null);
     setLoading(true);
-    try {
-      const client = window.google!.accounts.oauth2.initCodeClient({
-        client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
-        scope: 'openid email profile https://www.googleapis.com/auth/youtube.readonly',
-        ux_mode: 'popup',
-        callback: async (response: { code: string }) => {
-          try {
-            await login(response.code);
-            router.replace('/dashboard');
-          } catch {
-            setError('Falha ao autenticar. Tente novamente.');
-            setLoading(false);
-          }
-        },
-      });
-      client.requestCode();
-    } catch {
-      setError('Erro ao iniciar login do Google.');
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+      if (!clientId) {
+        setError('GOOGLE_CLIENT_ID não configurado.');
+        setLoading(false);
+        return;
+      }
+      try {
+        const client = (window as any).google!.accounts.oauth2.initCodeClient({
+          client_id: clientId,
+          scope: 'openid email profile',
+          ux_mode: 'popup',
+          callback: async (response: { code?: string; error?: string }) => {
+            if (response.code) {
+              try {
+                await login(response.code);
+                router.replace('/dashboard');
+              } catch {
+                setError('Falha ao autenticar. Tente novamente.');
+                setLoading(false);
+              }
+            } else {
+              setError(response.error ?? 'Autenticação cancelada.');
+              setLoading(false);
+            }
+          },
+        });
+        client.requestCode();
+      } catch {
+        setError('Erro ao iniciar OAuth.');
+        setLoading(false);
+      }
+    };
+    script.onerror = () => {
+      setError('Falha ao carregar Google Identity Services.');
       setLoading(false);
-    }
+    };
+    document.head.appendChild(script);
   };
 
   return (
@@ -48,7 +72,6 @@ export default function LoginPage() {
 
       <main className="relative z-10 w-full max-w-md px-4">
         <div className="bg-surface-card border border-border-subtle rounded-2xl p-10 shadow-2xl text-center space-y-8">
-          {/* Logo */}
           <div className="space-y-2">
             <div className="w-16 h-16 mx-auto bg-gradient-to-br from-primary-container to-tertiary-container rounded-2xl flex items-center justify-center">
               <span className="material-symbols-outlined text-white text-4xl" style={{ fontVariationSettings: '"FILL" 1' }}>rocket_launch</span>
@@ -57,7 +80,6 @@ export default function LoginPage() {
             <p className="text-text-muted text-sm">Automação Inteligente para Criadores</p>
           </div>
 
-          {/* Google Login */}
           <button
             onClick={handleGoogleLogin}
             disabled={loading}
