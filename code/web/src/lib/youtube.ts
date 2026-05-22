@@ -1,3 +1,5 @@
+import { db } from './db';
+
 function getToken(): string | null {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem('rocket-tube-google-token');
@@ -15,10 +17,52 @@ export function clearGoogleToken() {
   localStorage.removeItem('rocket-tube-google-token');
 }
 
+const QUOTA_LIMIT = 10000;
+const RESET_KEY = 'rocket-tube-quota-reset';
+
+let quotaUsed = 0;
+let quotaLoaded = false;
+
+async function loadQuota() {
+  if (quotaLoaded) return;
+  const today = new Date().toISOString().split('T')[0];
+  const stored = localStorage.getItem(RESET_KEY);
+  if (stored !== today) {
+    quotaUsed = 0;
+    localStorage.setItem(RESET_KEY, today);
+    await db.apiKeys.where('name').equals('__quota__').delete();
+  } else {
+    const keys = await db.apiKeys.where('name').equals('__quota__').toArray();
+    if (keys.length > 0) quotaUsed = keys[0].quotaUsed;
+  }
+  quotaLoaded = true;
+}
+
+async function saveQuota() {
+  const today = new Date().toISOString().split('T')[0];
+  localStorage.setItem(RESET_KEY, today);
+  const existing = await db.apiKeys.where('name').equals('__quota__').toArray();
+  if (existing.length > 0) {
+    await db.apiKeys.update(existing[0].id!, { quotaUsed, quotaLimit: QUOTA_LIMIT });
+  } else {
+    await db.apiKeys.add({ name: '__quota__', key: '', quotaUsed, quotaLimit: QUOTA_LIMIT, createdAt: new Date() });
+  }
+}
+
+function costForPath(path: string): number {
+  if (path.includes('/channels')) return 1;
+  if (path.includes('/search')) return 100;
+  if (path.includes('/videos') && path.includes('upload')) return 1600;
+  if (path.includes('/videos')) return 1;
+  return 10;
+}
+
 async function youtubeFetch<T>(path: string, options?: RequestInit): Promise<T> {
+  await loadQuota();
   const token = getToken();
   if (!token) throw new Error('Token do YouTube não encontrado. Faça login novamente.');
 
+  const cost = costForPath(path);
   const res = await fetch(`https://www.googleapis.com${path}`, {
     ...options,
     headers: {
@@ -36,6 +80,9 @@ async function youtubeFetch<T>(path: string, options?: RequestInit): Promise<T> 
     const body = await res.text();
     throw new Error(body || `Erro YouTube API: ${res.status}`);
   }
+
+  quotaUsed += cost;
+  await saveQuota();
 
   return res.json();
 }
@@ -68,6 +115,11 @@ export interface YouTubeVideo {
 }
 
 export const youtube = {
+  async getQuota(): Promise<{ used: number; limit: number; resetDate: string }> {
+    await loadQuota();
+    return { used: quotaUsed, limit: QUOTA_LIMIT, resetDate: localStorage.getItem(RESET_KEY) || new Date().toISOString().split('T')[0] };
+  },
+
   async getChannelStats(): Promise<YouTubeChannelStats> {
     const data = await youtubeFetch<{ items: Array<{ statistics: YouTubeChannelStats }> }>(
       '/youtube/v3/channels?part=statistics&mine=true'
@@ -100,6 +152,7 @@ export const youtube = {
     metadata: { title: string; description: string; tags: string[]; privacyStatus: string },
     onProgress?: (progress: number) => void,
   ): Promise<{ id: string }> {
+    await loadQuota();
     const token = getToken();
     if (!token) throw new Error('Token do YouTube não encontrado');
 
@@ -124,10 +177,13 @@ export const youtube = {
         }
       };
 
-      xhr.onload = () => {
+      xhr.onload = async () => {
         if (xhr.status >= 200 && xhr.status < 300) {
+          quotaUsed += 1600;
+          await saveQuota();
           resolve(JSON.parse(xhr.responseText));
         } else {
+          if (xhr.status === 401) clearGoogleToken();
           try {
             const err = JSON.parse(xhr.responseText);
             reject(new Error(err.error?.message || 'Falha no upload'));

@@ -6,29 +6,7 @@ import { youtube } from '@/lib/youtube';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 
-const QUOTA_KEY = 'rocket-tube-quota';
-const QUOTA_LIMIT = 10000;
 const UPLOAD_COST = 1600;
-
-function getQuota(): { used: number; resetDate: string } {
-  if (typeof window === 'undefined') return { used: 0, resetDate: '' };
-  try {
-    const raw = localStorage.getItem(QUOTA_KEY);
-    if (!raw) return { used: 0, resetDate: new Date().toISOString().split('T')[0] };
-    const q = JSON.parse(raw);
-    const today = new Date().toISOString().split('T')[0];
-    if (q.resetDate !== today) return { used: 0, resetDate: today };
-    return q;
-  } catch {
-    return { used: 0, resetDate: new Date().toISOString().split('T')[0] };
-  }
-}
-
-function addQuota(cost: number) {
-  const q = getQuota();
-  q.used += cost;
-  localStorage.setItem(QUOTA_KEY, JSON.stringify(q));
-}
 
 export default function EditorPage() {
   const { isLoggedIn } = useAuth();
@@ -41,10 +19,10 @@ export default function EditorPage() {
   const [alerts, setAlerts] = useState<string[]>([]);
   const [publishing, setPublishing] = useState<number | null>(null);
   const [publishProgress, setPublishProgress] = useState<Record<number, number>>({});
-  const [quota, setQuota] = useState(getQuota);
-  const [previewVideo, setPreviewVideo] = useState<Video | null>(null);
+  const [quota, setQuota] = useState<{ used: number; limit: number; resetDate: string }>({ used: 0, limit: 10000, resetDate: '' });
   const [objectUrls, setObjectUrls] = useState<Record<number, string>>({});
   const [thumbUrls, setThumbUrls] = useState<Record<number, string>>({});
+  const [previewVideo, setPreviewVideo] = useState<Video | null>(null);
   const objectUrlsRef = useRef<Record<number, string>>({});
   const thumbUrlsRef = useRef<Record<number, string>>({});
 
@@ -59,7 +37,7 @@ export default function EditorPage() {
       if (atrasados.length) msgs.push(`${atrasados.length} vídeo(s) atrasado(s) — agendamento passou da data.`);
       if (falhos.length) msgs.push(`${falhos.length} vídeo(s) com falha na publicação.`);
       setAlerts(msgs);
-      setQuota(getQuota());
+      setQuota(await youtube.getQuota());
 
       Object.values(objectUrlsRef.current).forEach(URL.revokeObjectURL);
       Object.values(thumbUrlsRef.current).forEach(URL.revokeObjectURL);
@@ -155,9 +133,9 @@ export default function EditorPage() {
   const handlePublish = async (video: Video) => {
     if (publishing || video.id === undefined) return;
 
-    const remaining = QUOTA_LIMIT - quota.used;
+    const remaining = quota.limit - quota.used;
     if (remaining < UPLOAD_COST) {
-      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${QUOTA_LIMIT}). Aguarde até amanhã.`]);
+      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${quota.limit}). Aguarde até amanhã.`]);
       return;
     }
 
@@ -186,7 +164,6 @@ export default function EditorPage() {
         },
       );
 
-      addQuota(UPLOAD_COST);
       const youtubeUrl = `https://www.youtube.com/watch?v=${result.id}`;
       const thumbUrl = `https://img.youtube.com/vi/${result.id}/default.jpg`;
 
@@ -215,10 +192,10 @@ export default function EditorPage() {
     const toPublish = videos.filter(v => selected.includes(v.id!) && (v.status === 'draft' || v.status === 'ready'));
     if (!toPublish.length) return;
 
-    const remaining = QUOTA_LIMIT - quota.used;
+    const remaining = quota.limit - quota.used;
     const maxCanPublish = Math.floor(remaining / UPLOAD_COST);
     if (maxCanPublish <= 0) {
-      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${QUOTA_LIMIT}). Aguarde até amanhã.`]);
+      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${quota.limit}). Aguarde até amanhã.`]);
       return;
     }
     if (toPublish.length > maxCanPublish) {
@@ -229,7 +206,7 @@ export default function EditorPage() {
       await handlePublish(v);
     }
 
-    setQuota(getQuota());
+    setQuota(await youtube.getQuota());
   };
 
   const openPreview = (video: Video) => setPreviewVideo(video);
@@ -321,15 +298,15 @@ export default function EditorPage() {
         <div className="mt-3 flex items-center gap-4 text-xs text-text-muted">
           <span className="flex items-center gap-1">
             <span className="material-symbols-outlined text-sm">speed</span>
-            Cota YouTube: {quota.used}/{QUOTA_LIMIT}
+            Cota YouTube: {quota.used}/{quota.limit}
           </span>
           <div className="w-40 h-1.5 bg-surface-dim rounded-full overflow-hidden">
             <div className="h-full rounded-full transition-all" style={{
-              width: `${Math.min((quota.used / QUOTA_LIMIT) * 100, 100)}%`,
-              backgroundColor: quota.used / QUOTA_LIMIT > 0.8 ? '#EF4444' : quota.used / QUOTA_LIMIT > 0.5 ? '#F59E0B' : '#22C55E',
+              width: `${Math.min((quota.used / quota.limit) * 100, 100)}%`,
+              backgroundColor: quota.used / quota.limit > 0.8 ? '#EF4444' : quota.used / quota.limit > 0.5 ? '#F59E0B' : '#22C55E',
             }} />
           </div>
-          {quota.used + UPLOAD_COST > QUOTA_LIMIT && (
+          {quota.used + UPLOAD_COST > quota.limit && (
             <span className="text-error font-bold">Cota esgotada! Aguarde até amanhã.</span>
           )}
         </div>
