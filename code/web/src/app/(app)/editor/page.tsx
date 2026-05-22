@@ -25,6 +25,43 @@ export default function EditorPage() {
   const [previewVideo, setPreviewVideo] = useState<Video | null>(null);
   const objectUrlsRef = useRef<Record<number, string>>({});
   const thumbUrlsRef = useRef<Record<number, string>>({});
+  const [bulkAction, setBulkAction] = useState<'tags' | 'category' | 'schedule' | null>(null);
+  const [bulkTagValue, setBulkTagValue] = useState('');
+  const [bulkCategoryValue, setBulkCategoryValue] = useState('');
+  const [bulkDateValue, setBulkDateValue] = useState('');
+
+  const applyBulkAction = async () => {
+    if (!selected.length) return;
+
+    const updates: Partial<Video> & { updatedAt: Date } = { updatedAt: new Date() };
+
+    if (bulkAction === 'tags') {
+      const tags = bulkTagValue.split(',').map(t => t.trim()).filter(Boolean);
+      updates.tags = tags;
+    } else if (bulkAction === 'category') {
+      updates.category = bulkCategoryValue;
+    } else if (bulkAction === 'schedule') {
+      if (!bulkDateValue) return;
+      updates.scheduledAt = new Date(bulkDateValue);
+      updates.status = 'scheduled';
+    } else return;
+
+    for (const id of selected) {
+      await db.videos.update(id, updates);
+    }
+
+    setModified(prev => {
+      const next = new Set(prev);
+      selected.forEach(id => next.delete(id));
+      return next;
+    });
+    setBulkAction(null);
+    setBulkTagValue('');
+    setBulkCategoryValue('');
+    setBulkDateValue('');
+    setAlerts(prev => [...prev, `${selected.length} vídeo(s) atualizado(s) em massa.`]);
+    await loadVideos();
+  };
 
   const loadVideos = useCallback(async () => {
     try {
@@ -107,9 +144,10 @@ export default function EditorPage() {
   const handleDelete = async (id: number) => {
     const v = videos.find(v => v.id === id);
     if (v?.youtubeId) {
-      setAlerts(prev => [...prev, `Vídeo já publicado no YouTube. Não é possível deletar do IndexedDB.`]);
-      return;
+      if (!confirm(`"${v.title}" já está no YouTube em ${v.youtubeUrl}. Deseja remover apenas do RocketTube? O vídeo no YouTube não será afetado.`)) return;
     }
+    objectUrlsRef.current[id] && URL.revokeObjectURL(objectUrlsRef.current[id]);
+    thumbUrlsRef.current[id] && URL.revokeObjectURL(thumbUrlsRef.current[id]);
     await db.videos.delete(id);
     setSelected(prev => prev.filter(s => s !== id));
     await loadVideos();
@@ -275,11 +313,20 @@ export default function EditorPage() {
           <div className="flex items-center gap-3">
             <h2 className="font-heading text-2xl text-primary mr-4">Grade de Edição em Massa</h2>
             <div className="h-8 w-[1px] bg-border-subtle mx-2" />
-            <button className="flex items-center gap-2 px-3 py-1.5 bg-surface-card border border-border-subtle rounded text-sm hover:border-primary transition-colors">
-              <span className="material-symbols-outlined text-sm">filter_alt</span>Filtros
+            <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'tags' ? null : 'tags'); }}
+              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-colors ${bulkAction === 'tags' ? 'bg-primary/10 border-primary text-primary' : 'bg-surface-card border-border-subtle hover:border-primary'}`}
+              disabled={!selected.length}>
+              <span className="material-symbols-outlined text-sm">local_offer</span>Tags
             </button>
-            <button className="flex items-center gap-2 px-3 py-1.5 bg-surface-card border border-border-subtle rounded text-sm hover:border-primary transition-colors">
-              <span className="material-symbols-outlined text-sm">sort</span>Ordenar
+            <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'category' ? null : 'category'); }}
+              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-colors ${bulkAction === 'category' ? 'bg-primary/10 border-primary text-primary' : 'bg-surface-card border-border-subtle hover:border-primary'}`}
+              disabled={!selected.length}>
+              <span className="material-symbols-outlined text-sm">category</span>Categoria
+            </button>
+            <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'schedule' ? null : 'schedule'); }}
+              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-colors ${bulkAction === 'schedule' ? 'bg-primary/10 border-primary text-primary' : 'bg-surface-card border-border-subtle hover:border-primary'}`}
+              disabled={!selected.length}>
+              <span className="material-symbols-outlined text-sm">calendar_month</span>Agendar
             </button>
           </div>
           <div className="flex items-center gap-2 bg-surface-container p-1 rounded-lg border border-border-subtle shadow-lg">
@@ -310,6 +357,46 @@ export default function EditorPage() {
             <span className="text-error font-bold">Cota esgotada! Aguarde até amanhã.</span>
           )}
         </div>
+        {/* Bulk Action Panel */}
+        {bulkAction && (
+          <div className="mt-3 p-4 bg-surface-card border border-border-subtle rounded-xl flex items-center gap-4 flex-wrap">
+            {bulkAction === 'tags' && (
+              <>
+                <span className="text-sm font-bold text-text-primary">Definir Tags:</span>
+                <input value={bulkTagValue} onChange={e => setBulkTagValue(e.target.value)}
+                  placeholder="tag1, tag2, tag3"
+                  className="flex-1 min-w-[200px] bg-surface-dim border border-border-subtle rounded-lg px-3 py-1.5 text-sm focus:border-primary outline-none" />
+              </>
+            )}
+            {bulkAction === 'category' && (
+              <>
+                <span className="text-sm font-bold text-text-primary">Definir Categoria:</span>
+                <select value={bulkCategoryValue} onChange={e => setBulkCategoryValue(e.target.value)}
+                  className="bg-surface-dim border border-border-subtle rounded-lg px-3 py-1.5 text-sm focus:border-primary outline-none">
+                  <option value="">Sem categoria</option>
+                  <option value="gaming">Games</option>
+                  <option value="technology">Tecnologia</option>
+                  <option value="entertainment">Entretenimento</option>
+                  <option value="education">Educação</option>
+                  <option value="music">Música</option>
+                </select>
+              </>
+            )}
+            {bulkAction === 'schedule' && (
+              <>
+                <span className="text-sm font-bold text-text-primary">Agendar para:</span>
+                <input type="datetime-local" value={bulkDateValue} onChange={e => setBulkDateValue(e.target.value)}
+                  className="bg-surface-dim border border-border-subtle rounded-lg px-3 py-1.5 text-sm focus:border-primary outline-none font-mono" />
+              </>
+            )}
+            <div className="flex gap-2 ml-auto">
+              <button onClick={() => setBulkAction(null)}
+                className="px-4 py-1.5 text-sm text-text-muted hover:text-on-surface transition-colors">Cancelar</button>
+              <button onClick={applyBulkAction} disabled={bulkAction === 'tags' && !bulkTagValue || bulkAction === 'category' && !bulkCategoryValue || bulkAction === 'schedule' && !bulkDateValue}
+                className="px-4 py-1.5 text-sm font-bold bg-primary text-on-primary rounded hover:bg-rocket-red-hover transition-all disabled:opacity-50">Aplicar a {selected.length} vídeo(s)</button>
+            </div>
+          </div>
+        )}
       </div>
 
       {videos.length === 0 ? (
@@ -417,11 +504,15 @@ export default function EditorPage() {
                             <span className="material-symbols-outlined text-lg">publish</span>
                           </button>
                         )}
-                        {!video.youtubeId && (
-                          <button onClick={() => handleDelete(video.id!)} className="text-text-muted hover:text-error transition-colors" disabled={isPublishing}>
-                            <span className="material-symbols-outlined text-lg">delete</span>
-                          </button>
+                        {video.youtubeId && (
+                          <a href={video.youtubeUrl} target="_blank" rel="noopener noreferrer"
+                            className="text-text-muted hover:text-primary transition-colors" title="Abrir no YouTube">
+                            <span className="material-symbols-outlined text-lg">open_in_new</span>
+                          </a>
                         )}
+                        <button onClick={() => handleDelete(video.id!)} className="text-text-muted hover:text-error transition-colors" disabled={isPublishing}>
+                          <span className="material-symbols-outlined text-lg">delete</span>
+                        </button>
                       </div>
                     </div>
                   );
