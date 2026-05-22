@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
 
 @custom-variant dark (&:is(.dark *));
 
@@ -39,6 +40,15 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-text-muted: var(--text-muted);
+  --color-surface-card: var(--surface-card);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-border-subtle: var(--border-subtle);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -47,37 +57,61 @@
 
 :root {
   --radius: 0.5rem;
-  --background: oklch(0.13 0.01 260);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.18 0.01 260);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.18 0.01 260);
-  --popover-foreground: oklch(0.97 0 0);
-  --primary: oklch(0.59 0.22 22);
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.28 0.04 260);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.25 0.02 260);
-  --muted-foreground: oklch(0.65 0.02 260);
-  --accent: oklch(0.65 0.22 35);
-  --accent-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.63 0.24 25);
-  --border: oklch(0.3 0.03 260);
-  --input: oklch(0.3 0.03 260);
-  --ring: oklch(0.59 0.22 22);
-  --chart-1: oklch(0.59 0.22 22);
-  --chart-2: oklch(0.65 0.22 35);
-  --chart-3: oklch(0.55 0.15 280);
-  --chart-4: oklch(0.7 0.15 150);
-  --chart-5: oklch(0.7 0.15 200);
-  --sidebar: oklch(0.15 0.01 260);
-  --sidebar-foreground: oklch(0.97 0 0);
-  --sidebar-primary: oklch(0.59 0.22 22);
-  --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-accent: oklch(0.25 0.02 260);
-  --sidebar-accent-foreground: oklch(0.97 0 0);
-  --sidebar-border: oklch(0.3 0.03 260);
-  --sidebar-ring: oklch(0.59 0.22 22);
+  --background: #0f131d;
+  --foreground: #dfe2f1;
+  --card: #1A1F2E;
+  --card-foreground: #dfe2f1;
+  --popover: #1A1F2E;
+  --popover-foreground: #dfe2f1;
+  --primary: #ffb3b6;
+  --primary-foreground: #68001a;
+  --secondary: #ec6a06;
+  --secondary-foreground: #fffaf9;
+  --muted: #171b26;
+  --muted-foreground: #CBD5E1;
+  --accent: #ec6a06;
+  --accent-foreground: #fffaf9;
+  --destructive: #EF4444;
+  --border: #2D3748;
+  --input: #2D3748;
+  --ring: #ffb3b6;
+  --chart-1: #ffb3b6;
+  --chart-2: #ec6a06;
+  --chart-3: #d0bcff;
+  --chart-4: #22C55E;
+  --chart-5: #3B82F6;
+  --sidebar: #0f131d;
+  --sidebar-foreground: #dfe2f1;
+  --sidebar-primary: #ffb3b6;
+  --sidebar-primary-foreground: #68001a;
+  --sidebar-accent: #ec6a06;
+  --sidebar-accent-foreground: #fffaf9;
+  --sidebar-border: #2D3748;
+  --sidebar-ring: #ffb3b6;
+  --text-muted: #CBD5E1;
+  --surface-card: #1A1F2E;
+  --surface-container: #1c1f2a;
+  --surface-container-high: #262a35;
+  --surface-container-highest: #313540;
+  --surface-container-low: #171b26;
+  --border-subtle: #2D3748;
+  --success: #22C55E;
+  --warning: #F59E0B;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0f131d;
+}
+::-webkit-scrollbar-thumb {
+  background: #2D3748;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #313540;
 }
 
 @layer base {

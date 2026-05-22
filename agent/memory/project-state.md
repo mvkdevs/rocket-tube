@@ -5,25 +5,29 @@
 
 ---
 
-## Fase Atual: App Web Dashboard (Fase 2)
+## Fase Atual: App Web Dashboard (Fase 2) — 78%
 
 ### Fase 1 — API (NestJS) ✅ Concluída
-- [x] Scaffold NestJS em `code/api/` (commit `7231862`)
-- [x] Auth Module: Google OAuth + JWT guard + PKCE flow (commits `3ff2e27`, `5bd0ace`)
-- [x] API Keys Module: BYOK com AES-256-GCM + validação YouTube (commit `3ff2e27`)
-- [x] TypeORM + SQLite config (entidades User, ApiKey, Video) (commit `3ff2e27`)
-- [x] Videos Module: CRUD + upload multer + file serve (commit `4299b2d`)
+- [x] Scaffold NestJS em `code/api/`
+- [x] Auth Module: Google OAuth + JWT guard + PKCE flow
+- [x] API Keys Module: BYOK com AES-256-GCM + validação YouTube
+- [x] TypeORM + SQLite (entidades User, ApiKey, Video, ScheduleRule)
+- [x] Videos Module: CRUD + upload multer + file serve + batch
+- [x] Schedule Module: ScheduleRule entity + CRUD + apply + timeline
 
-### Fase 2 — App Web Dashboard (Next.js) 🟡 Em andamento
-- [x] Scaffold Next.js 16 App Router + shadcn/ui v4 (commit `a19b1cc`)
-- [x] Auth context + Google OAuth (lazy init, JWT) (commits `a19b1cc`, `5bd0ace`)
-- [x] API client + páginas (login, dashboard, api-keys, upload) (commit `a19b1cc`)
-- [x] Design system CSS variables (commit `a19b1cc`)
+### Fase 2 — App Web Dashboard (Next.js) 🟡 78%
+- [x] Scaffold Next.js 16 App Router + shadcn/ui v4
+- [x] Auth context + Google OAuth (PKCE)
+- [x] API client + pages (login, dashboard, api-keys, upload, editor, schedule)
+- [x] Design system CSS vars (Rocket Red, Blast Orange, Cosmic Purple)
+- [x] Upload multi-arquivo drag & drop
+- [x] Grade de Edição (⭐) com edição inline + save em lote
+- [x] Agendamento com regras + timeline
 - [ ] Setup Wizard
-- [ ] Grade de Edição (⭐)
-- [ ] Agendamento
-- [ ] Identidade visual completa
 - [ ] Testes E2E
+
+### Fase 3 — Landing Page ⏳ Pendente
+- Aguardando Fase 2 completa para screenshots reais
 
 ---
 
@@ -31,12 +35,13 @@
 
 | Métrica | Valor |
 |---------|-------|
-| **Commits** | 9 (de `023124a` a `5bd0ace`) |
-| **Arquivos de código** | ~50+ (API + Web + pacotes) |
-| **Código escrito** | ~3k+ linhas (TypeScript) |
-| **Fase atual** | Fase 2 — App Web Dashboard (~44%) |
+| **Commits** | 11 (de `023124a` a `6e32653`) |
+| **Arquivos de código** | ~70+ (API + Web + pacotes) |
+| **Código escrito** | ~5k+ linhas (TypeScript) |
+| **Fase atual** | Fase 2 — App Web Dashboard (~78%) |
 | **Pacotes** | api, web, shared, ui, config |
 | **DB** | SQLite (`code/api/data/rocket-tube.db`) |
+| **Entidades** | User, ApiKey, Video, ScheduleRule |
 
 ---
 
@@ -44,10 +49,10 @@
 
 | Risco | Impacto | Mitigação |
 |-------|---------|-----------|
-| Google OAuth 403 sem GOOGLE_CLIENT_SECRET | Alto | Adicionar secret no .env da API |
-| Dependência de Redis/BullMQ adiada | Médio | Upload manual por enquanto |
+| Dependência de Redis/BullMQ adiada | Alto | Upload/edição/agendamento funcionam, mas sem publish real |
 | Cota YouTube API por usuário | Médio | BYOK resolve, mas validação é crítica |
+| Sem testes automatizados | Médio | E2E pendente na Fase 2.9 |
 
 ---
 
-*Última atualização: 22/05/2026 - 13:30:00*
+*Última atualização: 22/05/2026 - 13:50:00*

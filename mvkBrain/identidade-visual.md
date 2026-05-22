@@ -25,34 +25,35 @@ Categoria base: Creator Economy Platform + SaaS.
 
 | Token | Cor | Hex | Uso |
 |-------|-----|-----|-----|
-| `--color-primary` | 🎨 | **#E11D48** (Rocket Red) | Botões principais, links, destaques |
-| `--color-primary-hover` | 🎨 | **#BE123C** | Hover de elementos primários |
-| `--color-secondary` | 🎨 | **#F97316** (Blast Orange) | Elementos secundários, badges |
-| `--color-accent` | 🎨 | **#8B5CF6** (Cosmic Purple) | CTAs alternativos, features |
+| `--color-primary` | 🎨 | **#ffb3b6** (Rocket Pink) | Texto destacado, ícones ativos, links, destaque |
+| `--color-primary-container` | 🎨 | **#E11D48** (Rocket Red) | Botões de ação, badges, "New Mission", notificações |
+| `--color-rocket-red-hover` | 🎨 | **#BE123C** | Hover de elementos Rocket Red |
+| `--color-secondary` | 🎨 | **#ec6a06** (Blast Orange) | Elementos secundários, tags, CTAs |
+| `--color-tertiary` | 🎨 | **#d0bcff** (Cosmic Purple) | Elementos terciários, gráficos |
 
-### Cores Neutras
+### Cores Neutras (Dark Mode — App)
 
 | Token | Cor | Hex | Uso |
 |-------|-----|-----|-----|
-| `--bg-dark` | ⬛ | **#0B0F19** | Dashboard / App (dark mode) |
-| `--bg-light` | ⬜ | **#FAFAFA** | Landing page / Light mode |
-| `--bg-card` | ⬜ | **#FFFFFF** | Cards, superfícies |
-| `--bg-card-dark` | ⬛ | **#1A1F2E** | Cards dark mode |
-| `--text-primary` | ⬛ | **#0F172A** | Títulos (light) |
-| `--text-secondary` | ⬜ | **#F1F5F9** | Títulos (dark) |
-| `--text-body` | ⬛ | **#334155** | Corpo de texto (light) |
-| `--text-body-dark` | ⬜ | **#CBD5E1** | Corpo de texto (dark) |
-| `--border` | ⬜ | **#E2E8F0** | Bordas (light) |
-| `--border-dark` | ⬛ | **#2D3748** | Bordas (dark) |
+| `--background` / `--surface-dim` | ⬛ | **#0f131d** | Background principal |
+| `--surface-container-lowest` | ⬛ | **#0a0e18** | Superfície mais profunda |
+| `--surface-container-low` | ⬛ | **#171b26** | Cards secundários, áreas de fundo |
+| `--surface-container` | ⬛ | **#1c1f2a** | Header, footer, containers |
+| `--surface-container-high` | ⬛ | **#262a35** | Cabeçalho do grid, hover |
+| `--surface-container-highest` | ⬛ | **#313540** | Hover forte, scrollbar thumb |
+| `--surface-card` | ⬛ | **#1A1F2E** | Linhas do grid, cards |
+| `--foreground` / `--on-surface` | ⬜ | **#dfe2f1** | Texto principal |
+| `--text-muted` / `--muted-foreground` | ⬜ | **#CBD5E1** | Texto secundário, labels |
+| `--border` / `--border-subtle` | ⬛ | **#2D3748** | Bordas e separadores |
 
 ### Cores Funcionais
 
 | Token | Cor | Hex | Uso |
 |-------|-----|-----|-----|
-| `--success` | 🟢 | **#22C55E** | Upload concluído, sucesso |
-| `--warning` | 🟡 | **#F59E0B** | Quota baixa, atenção |
-| `--error` | 🔴 | **#EF4444** | Erro de upload, falha |
-| `--info` | 🔵 | **#3B82F6** | Informações, dicas |
+| `--success` | 🟢 | **#22C55E** | Upload concluído, publicado, quota OK |
+| `--warning` | 🟡 | **#F59E0B** | Agendado, pendente, modified |
+| `--error` | 🔴 | **#EF4444** | Erro, falha, deletar |
+| `--info` | 🔵 | **#3B82F6** | Informações, processando |
 
 ### Gradientes
 

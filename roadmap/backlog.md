@@ -142,10 +142,11 @@ api/src/
 ```
 code/web/src/app/
 ├── page.tsx         # Login Google OAuth
-├── dashboard/       # Status da fila, quota do dia
-├── api-keys/        # CRUD API Keys BYOK
-├── upload/          # Upload + metadados
-└── (pending)        # wizard, editor, schedule
+├── dashboard/       # Status: total, prontos, agendados, API Keys
+├── upload/          # Upload multi-arquivo drag & drop
+├── editor/          # Grade de Edição (⭐ feature principal)
+├── schedule/        # Agendamento com regras + timeline
+└── api-keys/        # CRUD API Keys BYOK
 ```
 
 ### Tasks
@@ -156,9 +157,9 @@ code/web/src/app/
 | 2.3 | API client + pages (login, dashboard, api-keys, upload) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` |
 | 2.4 | Design system CSS vars (Rocket Red, Blast Orange, Cosmic Purple) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` |
 | 2.5 | Setup Wizard (tutorial + formulário API Key) | Pendente | — | — | — |
-| 2.6 | Grade de Edição (tabela editável: título, tags, descrição, capa) | Pendente | — | — | — |
-| 2.7 | Agendamento (regra "postar X a cada Y dias") | Pendente | — | — | — |
-| 2.8 | Aplicar identidade visual completa (dark mode dashboard) | Pendente | — | — | — |
+| 2.6 | Grade de Edição (tabela editável: título, descrição, tags) | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` |
+| 2.7 | Agendamento (regra "postar X a cada Y dias") | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` |
+| 2.8 | Upload multi-arquivo (drag & drop múltiplos) | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` |
 | 2.9 | Testes E2E com Playwright | Pendente | — | — | — |
 
 ### Critérios de Sucesso
