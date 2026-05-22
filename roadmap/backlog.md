@@ -50,7 +50,7 @@ rocket-tube/
 ## Fase 0: Setup do Monorepo
 **Ordem de build:** 0º — Base técnica do projeto
 
-**Status:** ✅ Concluída (2026-05-22) — commit `023124a`
+**Status:** ✅ Concluída (22/05/2026 - 11:49:29) — commit `023124a`
 
 ### Tecnologias
 | Ferramenta | Versão | Uso |
@@ -63,13 +63,13 @@ rocket-tube/
 | Prettier | 3+ | Formatação |
 
 ### Tasks
-| # | Tarefa | Status | Data | Commit |
-|---|--------|--------|------|--------|
-| 0.1 | Inicializar monorepo com Turborepo | ✅ | 2026-05-22 | `023124a` |
-| 0.2 | Configurar TypeScript compartilhado | ✅ | 2026-05-22 | `023124a` |
-| 0.3 | Configurar ESLint + Prettier | ✅ | 2026-05-22 | `023124a` |
-| 0.4 | Configurar pacote `shared` (tipos YouTube API, schemas) | ✅ | 2026-05-22 | `023124a` |
-| 0.5 | Configurar pacote `ui` (shadcn/ui + tokens de design) | ✅ | 2026-05-22 | `023124a` |
+| # | Tarefa | Status | Início | Término | Commit |
+|---|--------|--------|--------|---------|--------|
+| 0.1 | Inicializar monorepo com Turborepo | ✅ | 22/05/2026 - 11:49:29 | 22/05/2026 - 11:49:29 | `023124a` |
+| 0.2 | Configurar TypeScript compartilhado | ✅ | 22/05/2026 - 11:49:29 | 22/05/2026 - 11:49:29 | `023124a` |
+| 0.3 | Configurar ESLint + Prettier | ✅ | 22/05/2026 - 11:49:29 | 22/05/2026 - 11:49:29 | `023124a` |
+| 0.4 | Configurar pacote `shared` (tipos YouTube API, schemas) | ✅ | 22/05/2026 - 11:49:29 | 22/05/2026 - 11:49:29 | `023124a` |
+| 0.5 | Configurar pacote `ui` (shadcn/ui + tokens de design) | ✅ | 22/05/2026 - 11:49:29 | 22/05/2026 - 11:49:29 | `023124a` |
 
 ---
 
@@ -104,16 +104,16 @@ api/src/
 ### Tasks
 | # | Tarefa | Status | Início | Término | Commit |
 |---|--------|--------|--------|---------|--------|
-| 1.1 | `nest new code/api` | ✅ | 2026-05-22 11:49:29 | 2026-05-22 12:00:10 | `7231862` |
+| 1.1 | `nest new code/api` | ✅ | 22/05/2026 - 11:49:29 | 22/05/2026 - 12:00:10 | `7231862` |
 | 1.2 | ~~Supabase~~ *(adiado)* | ⏳ | — | — | — |
 | 1.3 | ~~Prisma~~ *(adiado)* | ⏳ | — | — | — |
 | 1.4 | ~~Redis + BullMQ~~ *(adiado)* | ⏳ | — | — | — |
-| 1.5 | Módulo Auth (Google OAuth + JWT guard) | ✅ | 2026-05-22 12:00:10 | 2026-05-22 12:08:17 | `3ff2e27` |
-| 1.6 | Módulo API Keys (BYOK - criptografia + validação YouTube API) | ✅ | 2026-05-22 12:00:10 | 2026-05-22 12:08:17 | `3ff2e27` |
-| 1.7 | TypeORM config (entidades prontas, DB inativo) | ✅ | 2026-05-22 12:00:10 | 2026-05-22 12:08:17 | `3ff2e27` |
-| 1.8 | Módulo Videos (CRUD + Signed URLs) | ✅ | 2026-05-22 12:08:17 | 2026-05-22 12:12:47 | `4299b2d` |
-| 1.9 | Módulo Queue (BullMQ worker para YouTube API) | Pendente | — | — | — |
-| 1.10 | Tratamento erro 403 (quotaExceeded) + expurgo | Pendente | — | — | — |
+| 1.5 | Módulo Auth (Google OAuth + JWT guard) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 12:08:17 | `3ff2e27` |
+| 1.6 | Módulo API Keys (BYOK - criptografia + validação YouTube API) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 12:08:17 | `3ff2e27` |
+| 1.7 | TypeORM config (entidades prontas, DB inativo) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 12:08:17 | `3ff2e27` |
+| 1.8 | Módulo Videos (CRUD + Signed URLs) | ✅ | 22/05/2026 - 12:08:17 | 22/05/2026 - 12:12:47 | `4299b2d` |
+| 1.9 | ~~Módulo Queue (BullMQ)~~ *(adiado)* | ⏳ | — | — | — |
+| 1.10 | ~~Erro 403 + expurgo~~ *(adiado)* | ⏳ | — | — | — |
 | 1.11 | Testes unitários e de integração | Pendente | — | — | — |
 
 ### Critérios de Sucesso
@@ -151,17 +151,17 @@ web/app/
 ```
 
 ### Tasks
-| # | Tarefa | Status | Data | Commit |
-|---|--------|--------|------|--------|
-| 2.1 | `npx create-next-app@latest code/web` | Pendente | — | — |
-| 2.2 | Setup NextAuth.js (Google OAuth) | Pendente | — | — |
-| 2.3 | Setup Wizard (vídeo tutorial + formulário API Key) | Pendente | — | — |
-| 2.4 | Dashboard (status da fila, quota "4/6 usados hoje") | Pendente | — | — |
-| 2.5 | Upload page (drag & drop, progresso, Signed URLs) | Pendente | — | — |
-| 2.6 | Grade de Edição (tabela editável: título, tags, descrição, capa) | Pendente | — | — |
-| 2.7 | Agendamento (regra "postar X a cada Y dias") | Pendente | — | — |
-| 2.8 | Aplicar identidade visual (dark mode dashboard) | Pendente | — | — |
-| 2.9 | Testes E2E com Playwright | Pendente | — | — |
+| # | Tarefa | Status | Início | Término | Commit |
+|---|--------|--------|--------|---------|--------|
+| 2.1 | `npx create-next-app@latest code/web` | Pendente | — | — | — |
+| 2.2 | Setup NextAuth.js (Google OAuth) | Pendente | — | — | — |
+| 2.3 | Setup Wizard (vídeo tutorial + formulário API Key) | Pendente | — | — | — |
+| 2.4 | Dashboard (status da fila, quota "4/6 usados hoje") | Pendente | — | — | — |
+| 2.5 | Upload page (drag & drop, progresso, Signed URLs) | Pendente | — | — | — |
+| 2.6 | Grade de Edição (tabela editável: título, tags, descrição, capa) | Pendente | — | — | — |
+| 2.7 | Agendamento (regra "postar X a cada Y dias") | Pendente | — | — | — |
+| 2.8 | Aplicar identidade visual (dark mode dashboard) | Pendente | — | — | — |
+| 2.9 | Testes E2E com Playwright | Pendente | — | — | — |
 
 ### Critérios de Sucesso
 - Setup Wizard concluído em < 5 minutos
@@ -236,17 +236,17 @@ web/app/
 | **Modo escuro** | Opcional (toggle) |
 
 ### Tasks
-| # | Tarefa | Status | Data | Commit |
-|---|--------|--------|------|--------|
-| 3.1 | `npx create-next-app@latest code/landing` | Pendente | — | — |
-| 3.2 | Capturar screenshots reais do dashboard | Pendente | — | — |
-| 3.3 | Configurar shadcn/ui + fontes + tokens | Pendente | — | — |
-| 3.4 | Navbar + Hero (com screenshot real) | Pendente | — | — |
-| 3.5 | Features (com prints reais de cada funcionalidade) | Pendente | — | — |
-| 3.6 | How It Works + Pricing + FAQ | Pendente | — | — |
-| 3.7 | Animações (Framer Motion) | Pendente | — | — |
-| 3.8 | SEO (meta tags, Open Graph) | Pendente | — | — |
-| 3.9 | Deploy na Vercel | Pendente | — | — |
+| # | Tarefa | Status | Início | Término | Commit |
+|---|--------|--------|--------|---------|--------|
+| 3.1 | `npx create-next-app@latest code/landing` | Pendente | — | — | — |
+| 3.2 | Capturar screenshots reais do dashboard | Pendente | — | — | — |
+| 3.3 | Configurar shadcn/ui + fontes + tokens | Pendente | — | — | — |
+| 3.4 | Navbar + Hero (com screenshot real) | Pendente | — | — | — |
+| 3.5 | Features (com prints reais de cada funcionalidade) | Pendente | — | — | — |
+| 3.6 | How It Works + Pricing + FAQ | Pendente | — | — | — |
+| 3.7 | Animações (Framer Motion) | Pendente | — | — | — |
+| 3.8 | SEO (meta tags, Open Graph) | Pendente | — | — | — |
+| 3.9 | Deploy na Vercel | Pendente | — | — | — |
 
 ---
 
@@ -284,13 +284,13 @@ web/app/
 
 ## DevOps
 
-| # | Tarefa | Fase | Status | Data | Commit |
-|---|--------|------|--------|------|--------|
-| D.1 | Configurar CI/CD (GitHub Actions) | Transversal | Pendente | — | — |
-| D.2 | Deploy API (Render / Railway) | Fase 1 | Pendente | — | — |
-| D.3 | Deploy App Web (Vercel) | Fase 2 | Pendente | — | — |
-| D.4 | Deploy Landing (Vercel) | Fase 3 | Pendente | — | — |
-| D.5 | Configurar domínio e SSL | Fase 3 | Pendente | — | — |
+| # | Tarefa | Fase | Status | Início | Término | Commit |
+|---|--------|------|--------|--------|---------|--------|
+| D.1 | Configurar CI/CD (GitHub Actions) | Transversal | Pendente | — | — | — |
+| D.2 | Deploy API (Render / Railway) | Fase 1 | Pendente | — | — | — |
+| D.3 | Deploy App Web (Vercel) | Fase 2 | Pendente | — | — | — |
+| D.4 | Deploy Landing (Vercel) | Fase 3 | Pendente | — | — | — |
+| D.5 | Configurar domínio e SSL | Fase 3 | Pendente | — | — | — |
 
 ---
 

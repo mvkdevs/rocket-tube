@@ -7,30 +7,30 @@
 
 ## Fase Concluída: Setup do Monorepo ✅
 
-**Início:** 2026-05-22 11:49:29 | **Término:** 2026-05-22 11:49:29 | **Commit:** `023124a`
+**Início:** 22/05/2026 - 11:49:29 | **Término:** 22/05/2026 - 11:49:29 | **Commit:** `023124a`
 
 ---
 
 ## Fase Atual: API (NestJS)
 
-**Início:** 2026-05-22 12:00:10
-**Progresso:** 45% (5/11 tarefas)
+**Início:** 22/05/2026 - 12:00:10
+**Progresso:** 62% (5/8 tarefas)
 
-**Nota:** Supabase, Prisma, Redis e BullMQ serão adicionados após validação da funcionalidade principal.
+**Nota:** Supabase, Prisma, Redis, BullMQ e tratamento de erros adiados — serão retomados quando houver múltiplos usuários.
 
 ### Tasks
 | # | Tarefa | Status | Início | Término | Commit | Obs |
 |---|--------|--------|--------|---------|--------|-----|
-| 1.1 | `nest new code/api` | ✅ | 2026-05-22 11:49:29 | 2026-05-22 12:00:10 | `7231862` | |
+| 1.1 | `nest new code/api` | ✅ | 22/05/2026 - 11:49:29 | 22/05/2026 - 12:00:10 | `7231862` | |
 | 1.2 | ~~Supabase~~ *(adiado)* | ⏳ | — | — | — | |
 | 1.3 | ~~Prisma~~ *(adiado)* | ⏳ | — | — | — | |
 | 1.4 | ~~Redis + BullMQ~~ *(adiado)* | ⏳ | — | — | — | |
-| 1.5 | Módulo Auth (Google OAuth + JWT guard) | ✅ | 2026-05-22 12:00:10 | 2026-05-22 12:08:17 | `3ff2e27` | 🔧 Criar projeto Google Cloud + configurar `GOOGLE_CLIENT_ID` em `code/api/.env` |
-| 1.6 | Módulo API Keys (BYOK - criptografia + validação) | ✅ | 2026-05-22 12:00:10 | 2026-05-22 12:08:17 | `3ff2e27` | |
-| 1.7 | TypeORM config (entidades prontas, DB inativo) | ✅ | 2026-05-22 12:00:10 | 2026-05-22 12:08:17 | `3ff2e27` | |
-| 1.8 | Módulo Videos (CRUD + Signed URLs) | ✅ | 2026-05-22 12:08:17 | 2026-05-22 12:12:47 | `4299b2d` | Upload local em `uploads/`, servido por sendFile. Signed URL real exige storage provider. |
-| 1.9 | Módulo Queue (BullMQ worker YouTube API) | Pendente | — | — | — | |
-| 1.10 | Tratamento erro 403 (quotaExceeded) + expurgo | Pendente | — | — | — | |
+| 1.5 | Módulo Auth (Google OAuth + JWT guard) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 12:08:17 | `3ff2e27` | 🔧 Criar projeto Google Cloud + configurar `GOOGLE_CLIENT_ID` em `code/api/.env` |
+| 1.6 | Módulo API Keys (BYOK - criptografia + validação) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 12:08:17 | `3ff2e27` | |
+| 1.7 | TypeORM config (entidades prontas, DB inativo) | ✅ | 22/05/2026 - 12:00:10 | 22/05/2026 - 12:08:17 | `3ff2e27` | |
+| 1.8 | Módulo Videos (CRUD + Signed URLs) | ✅ | 22/05/2026 - 12:08:17 | 22/05/2026 - 12:12:47 | `4299b2d` | Upload local em `uploads/`, servido por sendFile. Signed URL real exige storage provider. |
+| 1.9 | ~~Módulo Queue (BullMQ)~~ *(adiado)* | ⏳ | — | — | — | |
+| 1.10 | ~~Erro 403 + expurgo~~ *(adiado com Queue)* | ⏳ | — | — | — | |
 | 1.11 | Testes unitários e de integração | Pendente | — | — | — | |
 
 ---
@@ -50,11 +50,10 @@
 | Símbolo | Significado |
 |---------|-------------|
 | `Pendente` | Aguardando execução |
-| `▶️ Em andamento` | Sendo trabalhada agora |
 | `✅` | Concluída |
 | `⏳` | Adiado (será retomado depois) |
 | `🔧` | Requer ação manual do desenvolvedor |
 
 ---
 
-*Última atualização: 2026-05-22*
+*Última atualização: 22/05/2026*
