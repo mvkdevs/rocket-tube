@@ -250,11 +250,13 @@ export const youtube = {
   async getAnalyticsReport(
     metrics: string,
     dimensions = 'day',
-    startDate = '90daysAgo',
-    endDate = 'today',
+    startDate?: string,
+    endDate?: string,
     filters?: string,
   ): Promise<{ rows?: string[][]; columnHeaders: { name: string }[] }> {
-    const base = `/v2/reports?ids=channel==MINE&startDate=${startDate}&endDate=${endDate}&metrics=${metrics}&dimensions=${dimensions}`;
+    const end = endDate || new Date().toISOString().split('T')[0];
+    const start = startDate || new Date(Date.now() - 90 * 86400000).toISOString().split('T')[0];
+    const base = `/v2/reports?ids=channel==MINE&startDate=${start}&endDate=${end}&metrics=${metrics}&dimensions=${dimensions}`;
     const url = filters ? `${base}&filters=${filters}` : base;
     return analyticsFetch(url);
   },
