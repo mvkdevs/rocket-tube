@@ -162,7 +162,7 @@ export default function EditorPage() {
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
-      await db.videos.update(videoId, { thumbnailFile: file, updatedAt: new Date() });
+      await db.videos.update(videoId, { thumbnailFile: file, thumbnailUrl: '', updatedAt: new Date() });
       const url = URL.createObjectURL(file);
       setThumbUrls(prev => ({ ...prev, [videoId]: url }));
       setAlerts(prev => [...prev, 'Thumbnail atualizada com sucesso!']);
@@ -487,10 +487,10 @@ export default function EditorPage() {
                           ) : (
                             <span className="material-symbols-outlined text-text-muted">movie</span>
                           )}
-                          {!isPublishing && !video.thumbnailUrl && (
+                          {!isPublishing && (
                             <button onClick={(e) => { e.stopPropagation(); handleThumbnailUpload(video.id!); }}
                               className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/50 transition-colors opacity-0 group-hover/thumb:opacity-100">
-                              <span className="material-symbols-outlined text-white text-sm">add_photo</span>
+                              <span className="material-symbols-outlined text-white text-sm">{video.thumbnailUrl ? 'edit' : 'add_photo'}</span>
                             </button>
                           )}
                         </div>

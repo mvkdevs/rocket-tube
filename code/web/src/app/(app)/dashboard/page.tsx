@@ -6,6 +6,8 @@ import { db, type Video } from '@/lib/db';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 
+type SortKey = 'date_desc' | 'date_asc' | 'views_desc' | 'views_asc' | 'likes_desc' | 'likes_asc' | 'comments_desc' | 'comments_asc';
+
 export default function DashboardPage() {
   const { isLoggedIn } = useAuth();
   const router = useRouter();
@@ -14,15 +16,23 @@ export default function DashboardPage() {
   const [localEntries, setLocalEntries] = useState<Video[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sortKey, setSortKey] = useState<SortKey>('date_desc');
+
+  /* Edit modal */
+  const [editVideo, setEditVideo] = useState<YouTubeVideo | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editTags, setEditTags] = useState('');
+  const [editVisibility, setEditVisibility] = useState('private');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const load = useCallback(async () => {
     if (!isLoggedIn) return;
-
     setLoading(true);
     try {
       const [channelStats, ytVideos, all] = await Promise.all([
         youtube.getChannelStats(),
-        youtube.listVideos(10),
+        youtube.listVideos(50),
         db.videos.toArray(),
       ]);
       setStats(channelStats);
@@ -49,12 +59,63 @@ export default function DashboardPage() {
     await load();
   };
 
+  const openEdit = (video: YouTubeVideo) => {
+    setEditVideo(video);
+    setEditTitle(video.snippet.title);
+    setEditDesc(video.snippet.description);
+    setEditTags((video.snippet.tags || []).join(', '));
+    setEditVisibility('private');
+  };
+
+  const closeEdit = () => {
+    setEditVideo(null);
+    setSavingEdit(false);
+  };
+
+  const saveEdit = async () => {
+    if (!editVideo) return;
+    setSavingEdit(true);
+    try {
+      await youtube.updateVideo(editVideo.id, {
+        title: editTitle,
+        description: editDesc,
+        tags: editTags.split(',').map(t => t.trim()).filter(Boolean),
+      });
+      closeEdit();
+      await load();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Erro ao atualizar');
+    }
+    setSavingEdit(false);
+  };
+
   const formatNum = (n: string) => {
     const v = parseInt(n);
     if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M';
     if (v >= 1e3) return (v / 1e3).toFixed(1) + 'K';
     return v.toString();
   };
+
+  const sorted = [...recentVideos].sort((a, b) => {
+    const aViews = parseInt(a.statistics?.viewCount || '0');
+    const bViews = parseInt(b.statistics?.viewCount || '0');
+    const aLikes = parseInt(a.statistics?.likeCount || '0');
+    const bLikes = parseInt(b.statistics?.likeCount || '0');
+    const aComments = parseInt(a.statistics?.commentCount || '0');
+    const bComments = parseInt(b.statistics?.commentCount || '0');
+    const aDate = new Date(a.snippet.publishedAt).getTime();
+    const bDate = new Date(b.snippet.publishedAt).getTime();
+    switch (sortKey) {
+      case 'date_asc': return aDate - bDate;
+      case 'views_desc': return bViews - aViews;
+      case 'views_asc': return aViews - bViews;
+      case 'likes_desc': return bLikes - aLikes;
+      case 'likes_asc': return aLikes - bLikes;
+      case 'comments_desc': return bComments - aComments;
+      case 'comments_asc': return aComments - bComments;
+      default: return bDate - aDate;
+    }
+  });
 
   if (loading) {
     return (
@@ -83,6 +144,11 @@ export default function DashboardPage() {
   const draftCount = localEntries.filter(v => v.status === 'draft' || v.status === 'ready').length;
   const publishedHere = localEntries.filter(v => v.youtubeId).length;
   if (atrasados.length > 0) alerts.push({ type: 'warning', message: `${atrasados.length} vídeo(s) com agendamento vencido — marque como "Público" se já estão visíveis.` });
+  if (falhos.length > 0) alerts.push({ type: 'error', message: `${falhos.length} vídeo(s) com falha na publicação.` });
+
+  const totalViews = recentVideos.reduce((s, v) => s + parseInt(v.statistics?.viewCount || '0'), 0);
+  const totalLikes = recentVideos.reduce((s, v) => s + parseInt(v.statistics?.likeCount || '0'), 0);
+  const totalComments = recentVideos.reduce((s, v) => s + parseInt(v.statistics?.commentCount || '0'), 0);
 
   const statusLabel: Record<string, string> = {
     draft: 'Rascunho', ready: 'Pronto para Envio', uploaded: 'Enviado', public: 'Público',
@@ -109,9 +175,12 @@ export default function DashboardPage() {
           <h2 className="font-heading text-3xl text-text-primary">Performance Hub</h2>
           <p className="text-text-muted">Dados em tempo real do seu canal do YouTube.</p>
         </div>
+        <button onClick={load} className="flex items-center gap-2 px-3 py-1.5 text-sm border border-border-subtle rounded-lg hover:border-primary transition-colors">
+          <span className="material-symbols-outlined text-sm">refresh</span>Recarregar
+        </button>
       </div>
 
-      {/* Stats */}
+      {/* KPIs */}
       {stats && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
@@ -131,28 +200,87 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Videos Recentes do YouTube */}
+      {/* Charts Placeholder */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-surface-card/70 backdrop-blur-sm rounded-xl p-6 border border-border-subtle/50">
+          <h3 className="font-heading text-lg text-text-primary mb-4">Visibilidade ao Longo do Tempo</h3>
+          <div className="flex flex-col items-center justify-center py-12 text-text-muted gap-3">
+            <span className="material-symbols-outlined text-4xl">bar_chart</span>
+            <p className="text-sm">Disponível com o escopo <code className="bg-surface-dim px-2 py-0.5 rounded text-xs">yt-analytics.readonly</code></p>
+            <p className="text-xs">Autorize nas Configurações para ver gráficos de crescimento de inscritos e visualizações por período.</p>
+          </div>
+        </div>
+        <div className="bg-surface-card/70 backdrop-blur-sm rounded-xl p-6 border border-border-subtle/50">
+          <h3 className="font-heading text-lg text-text-primary mb-4">Crescimento de Inscritos</h3>
+          <div className="flex flex-col items-center justify-center py-12 text-text-muted gap-3">
+            <span className="material-symbols-outlined text-4xl">trending_up</span>
+            <p className="text-sm">Disponível com o escopo <code className="bg-surface-dim px-2 py-0.5 rounded text-xs">yt-analytics.readonly</code></p>
+            <p className="text-xs">Conecte o YouTube Analytics para acompanhar a evolução diária/semanal/mensal.</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Mini KPIs */}
+      <div className="grid grid-cols-3 gap-4">
+        {[
+          { label: 'Total Views (últ. 50)', value: formatNum(totalViews.toString()), icon: 'visibility', color: 'text-info' },
+          { label: 'Total Likes', value: formatNum(totalLikes.toString()), icon: 'thumb_up', color: 'text-primary' },
+          { label: 'Total Comentários', value: formatNum(totalComments.toString()), icon: 'chat', color: 'text-success' },
+        ].map((s, i) => (
+          <div key={i} className="bg-surface-card/70 backdrop-blur-sm p-4 rounded-xl border border-border-subtle/50">
+            <div className="flex items-center gap-2 mb-1">
+              <span className={`material-symbols-outlined text-sm ${s.color}`}>{s.icon}</span>
+              <span className="text-[10px] font-mono text-text-muted uppercase tracking-wider">{s.label}</span>
+            </div>
+            <p className="font-heading text-2xl font-bold">{s.value}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Videos Publicados */}
       <div className="bg-surface-card/70 backdrop-blur-sm rounded-xl p-6 border border-border-subtle/50">
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <h3 className="font-heading text-2xl text-text-primary">Vídeos Publicados no YouTube</h3>
-          <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer"
-            className="text-primary text-sm font-bold hover:underline flex items-center gap-1">
-            Abrir YouTube
-            <span className="material-symbols-outlined text-sm">open_in_new</span>
-          </a>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-text-muted">Ordenar:</span>
+            <select value={sortKey} onChange={e => setSortKey(e.target.value as SortKey)}
+              className="bg-surface-dim border border-border-subtle rounded-lg px-2 py-1 text-xs focus:border-primary outline-none">
+              <option value="date_desc">Mais recentes</option>
+              <option value="date_asc">Mais antigos</option>
+              <option value="views_desc">Mais vistos</option>
+              <option value="views_asc">Menos vistos</option>
+              <option value="likes_desc">Mais curtidas</option>
+              <option value="likes_asc">Menos curtidas</option>
+              <option value="comments_desc">Mais comentários</option>
+              <option value="comments_asc">Menos comentários</option>
+            </select>
+          </div>
         </div>
 
-        {recentVideos.length === 0 ? (
+        {sorted.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-text-muted gap-3">
             <span className="material-symbols-outlined text-5xl">video_library</span>
             <p>Nenhum vídeo publicado no YouTube ainda.</p>
           </div>
         ) : (
           <div className="space-y-1">
-            {recentVideos.map((video) => {
-              const local = localEntries.find(v => v.youtubeId === video.id);
+            <div className="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-4 px-3 py-2 text-[10px] font-mono text-text-muted uppercase tracking-wider border-b border-border-subtle">
+              <span className="w-20">Thumb</span>
+              <span>Título</span>
+              <span className="w-16 text-right">Views</span>
+              <span className="w-12 text-right">Curt.</span>
+              <span className="w-12 text-right">Coment.</span>
+              <span className="w-14 text-right">Retenção</span>
+              <span className="w-24 text-right">Data</span>
+            </div>
+            {sorted.map((video) => {
+              const views = parseInt(video.statistics?.viewCount || '0');
+              const likes = parseInt(video.statistics?.likeCount || '0');
+              const comments = parseInt(video.statistics?.commentCount || '0');
+              const retention = likes > 0 ? ((likes / views) * 100).toFixed(1) : '—';
               return (
-                <div key={video.id} className="flex items-center gap-4 p-3 rounded-lg hover:bg-surface-container-high/20 border border-transparent hover:border-border-subtle transition-all group">
+                <div key={video.id}
+                  className="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-4 items-center p-3 rounded-lg hover:bg-surface-container-high/20 border border-transparent hover:border-border-subtle transition-all group">
                   <div className="w-20 h-12 rounded bg-surface-container-highest overflow-hidden shrink-0">
                     {video.snippet.thumbnails?.default?.url ? (
                       <img src={video.snippet.thumbnails.default.url} alt="" className="w-full h-full object-cover" />
@@ -162,38 +290,23 @@ export default function DashboardPage() {
                       </div>
                     )}
                   </div>
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0">
                     <h4 className="text-sm font-bold truncate">{video.snippet.title}</h4>
-                    <p className="text-xs text-text-muted">
-                      {video.statistics && `${formatNum(video.statistics.viewCount)} visualizações  · `}
-                      {new Date(video.snippet.publishedAt).toLocaleDateString('pt-BR')}
-                    </p>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-text-muted">
-                    {video.statistics && (
-                      <>
-                        <span className="flex items-center gap-1">
-                          <span className="material-symbols-outlined text-sm">thumb_up</span>
-                          {formatNum(video.statistics.likeCount || '0')}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <span className="material-symbols-outlined text-sm">chat</span>
-                          {formatNum(video.statistics.commentCount || '0')}
-                        </span>
-                      </>
-                    )}
-                  </div>
+                  <span className="text-xs text-text-muted text-right font-mono w-16">{formatNum(video.statistics?.viewCount || '0')}</span>
+                  <span className="text-xs text-text-muted text-right font-mono w-12">{formatNum(video.statistics?.likeCount || '0')}</span>
+                  <span className="text-xs text-text-muted text-right font-mono w-12">{formatNum(video.statistics?.commentCount || '0')}</span>
+                  <span className="text-xs text-text-muted text-right font-mono w-14">{retention}%</span>
+                  <span className="text-xs text-text-muted font-mono w-24 text-right">{new Date(video.snippet.publishedAt).toLocaleDateString('pt-BR')}</span>
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => openEdit(video)}
+                      className="p-1.5 text-text-muted hover:text-primary rounded transition-colors" title="Editar no RocketTube">
+                      <span className="material-symbols-outlined text-lg">edit</span>
+                    </button>
                     <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener noreferrer"
                       className="p-1.5 text-text-muted hover:text-primary rounded transition-colors" title="Abrir no YouTube">
                       <span className="material-symbols-outlined text-lg">open_in_new</span>
                     </a>
-                    {local && (
-                      <button onClick={() => handleDelete(local.id!, local.title)}
-                        className="p-1.5 text-text-muted hover:text-error rounded transition-colors" title="Remover do RocketTube">
-                        <span className="material-symbols-outlined text-lg">delete</span>
-                      </button>
-                    )}
                   </div>
                 </div>
               );
@@ -202,7 +315,7 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* Videos Locais (RocketTube) */}
+      {/* Videos Locais */}
       {localEntries.length > 0 && (
         <div className="bg-surface-card/70 backdrop-blur-sm rounded-xl p-6 border border-border-subtle/50">
           <div className="flex justify-between items-center mb-6">
@@ -258,6 +371,58 @@ export default function DashboardPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      {editVideo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={closeEdit}>
+          <div className="bg-surface-card rounded-2xl border border-border-subtle shadow-2xl w-full max-w-lg mx-4 overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-6 border-b border-border-subtle">
+              <h3 className="font-heading text-xl text-text-primary">Editar Vídeo</h3>
+              <button onClick={closeEdit} className="text-text-muted hover:text-on-surface transition-colors">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="w-24 h-14 rounded-lg bg-surface-container-highest overflow-hidden shrink-0 flex items-center justify-center">
+                  {editVideo.snippet.thumbnails?.default?.url ? (
+                    <img src={editVideo.snippet.thumbnails.default.url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="material-symbols-outlined text-text-muted">movie</span>
+                  )}
+                </div>
+                <div className="text-sm text-text-muted">
+                  <p className="font-bold text-text-primary truncate">{editVideo.snippet.title}</p>
+                  <p className="text-xs">ID: {editVideo.id}</p>
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-mono text-text-muted uppercase tracking-wider block mb-1">Título</label>
+                <input value={editTitle} onChange={e => setEditTitle(e.target.value)}
+                  className="w-full bg-surface-dim border border-border-subtle rounded-lg px-3 py-2 text-sm focus:border-primary outline-none" />
+              </div>
+              <div>
+                <label className="text-xs font-mono text-text-muted uppercase tracking-wider block mb-1">Descrição</label>
+                <textarea value={editDesc} onChange={e => setEditDesc(e.target.value)} rows={3}
+                  className="w-full bg-surface-dim border border-border-subtle rounded-lg px-3 py-2 text-sm focus:border-primary outline-none resize-none" />
+              </div>
+              <div>
+                <label className="text-xs font-mono text-text-muted uppercase tracking-wider block mb-1">Tags (separadas por vírgula)</label>
+                <input value={editTags} onChange={e => setEditTags(e.target.value)}
+                  className="w-full bg-surface-dim border border-border-subtle rounded-lg px-3 py-2 text-sm focus:border-primary outline-none" />
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-3 p-6 border-t border-border-subtle bg-surface-container-low">
+              <button onClick={closeEdit} className="px-4 py-2 text-sm text-text-muted hover:text-on-surface transition-colors">Cancelar</button>
+              <button onClick={saveEdit} disabled={savingEdit || !editTitle.trim()}
+                className="px-6 py-2 text-sm font-bold bg-primary text-on-primary rounded-lg hover:bg-rocket-red-hover transition-all disabled:opacity-50 flex items-center gap-2">
+                {savingEdit && <span className="material-symbols-outlined animate-spin text-sm">sync</span>}
+                Salvar Alterações
+              </button>
+            </div>
           </div>
         </div>
       )}
