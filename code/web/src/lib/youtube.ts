@@ -17,6 +17,10 @@ export function clearGoogleToken() {
   localStorage.removeItem('rocket-tube-google-token');
 }
 
+export function hasToken(): boolean {
+  return !!getToken();
+}
+
 const QUOTA_LIMIT = 10000;
 const RESET_KEY = 'rocket-tube-quota-reset';
 
@@ -55,6 +59,29 @@ function costForPath(path: string): number {
   if (path.includes('/videos') && path.includes('upload')) return 1600;
   if (path.includes('/videos')) return 1;
   return 10;
+}
+
+async function analyticsFetch<T>(path: string): Promise<T> {
+  const token = getToken();
+  if (!token) throw new Error('Token do YouTube não encontrado.');
+
+  const res = await fetch(`https://youtubeanalytics.googleapis.com${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (res.status === 401) {
+    clearGoogleToken();
+    throw new Error('Token expirou.');
+  }
+  if (res.status === 403 || res.status === 404) {
+    throw new Error('Analytics API não disponível. Ative a YouTube Analytics API no Google Cloud Console.');
+  }
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(body || `Erro Analytics API: ${res.status}`);
+  }
+
+  return res.json();
 }
 
 async function youtubeFetch<T>(path: string, options?: RequestInit): Promise<T> {
@@ -218,5 +245,61 @@ export const youtube = {
       body: JSON.stringify(body),
       headers: { 'Content-Type': 'application/json' },
     });
+  },
+
+  async getAnalyticsReport(
+    metrics: string,
+    dimensions = 'day',
+    startDate = '90daysAgo',
+    endDate = 'today',
+    filters?: string,
+  ): Promise<{ rows?: string[][]; columnHeaders: { name: string }[] }> {
+    const base = `/v2/reports?ids=channel==MINE&startDate=${startDate}&endDate=${endDate}&metrics=${metrics}&dimensions=${dimensions}`;
+    const url = filters ? `${base}&filters=${filters}` : base;
+    return analyticsFetch(url);
+  },
+
+  async getDailyViews(): Promise<{ date: string; views: number }[]> {
+    try {
+      const data = await this.getAnalyticsReport('views,likes,subscribersGained,subscribersLost');
+      return (data.rows || []).map(r => ({
+        date: r[0],
+        views: parseInt(r[1]) || 0,
+      }));
+    } catch {
+      return [];
+    }
+  },
+
+  async getSubscriberGrowth(): Promise<{ date: string; gained: number; lost: number }[]> {
+    try {
+      const data = await this.getAnalyticsReport('subscribersGained,subscribersLost');
+      return (data.rows || []).map(r => ({
+        date: r[0],
+        gained: parseInt(r[1]) || 0,
+        lost: parseInt(r[2]) || 0,
+      }));
+    } catch {
+      return [];
+    }
+  },
+
+  async getVideoRetention(videoId: string): Promise<{ duration: number; percentage: number } | null> {
+    try {
+      const data = await this.getAnalyticsReport(
+        'averageViewDuration,averageViewPercentage',
+        'video',
+        '90daysAgo',
+        'today',
+        `video==${videoId}`,
+      );
+      if (!data.rows?.length) return null;
+      return {
+        duration: parseFloat(data.rows[0][1]) || 0,
+        percentage: parseFloat(data.rows[0][2]) || 0,
+      };
+    } catch {
+      return null;
+    }
   },
 };

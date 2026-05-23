@@ -8,6 +8,28 @@ import { useRouter } from 'next/navigation';
 
 type SortKey = 'date_desc' | 'date_asc' | 'views_desc' | 'views_asc' | 'likes_desc' | 'likes_asc' | 'comments_desc' | 'comments_asc';
 
+function SimpleChart({ data, color }: { data: { label: string; value: number }[]; color: string }) {
+  const max = Math.max(...data.map(d => d.value), 1);
+  const w = 600;
+  const h = 180;
+  const pad = { top: 10, right: 10, bottom: 30, left: 10 };
+  const cw = w - pad.left - pad.right;
+  const ch = h - pad.top - pad.bottom;
+  const step = cw / Math.max(data.length - 1, 1);
+  const points = data.map((d, i) => `${pad.left + i * step},${pad.top + ch - (d.value / max) * ch}`);
+  const line = points.join(' ');
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-48">
+      <polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      {data.map((d, i) => (
+        <circle key={i} cx={pad.left + i * step} cy={pad.top + ch - (d.value / max) * ch} r="2.5" fill={color}>
+          <title>{d.label}: {d.value.toLocaleString('pt-BR')}</title>
+        </circle>
+      ))}
+    </svg>
+  );
+}
+
 export default function DashboardPage() {
   const { isLoggedIn } = useAuth();
   const router = useRouter();
@@ -17,6 +39,10 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('date_desc');
+  const [dailyViews, setDailyViews] = useState<{ date: string; views: number }[]>([]);
+  const [subGrowth, setSubGrowth] = useState<{ date: string; gained: number; lost: number }[]>([]);
+  const [retentionMap, setRetentionMap] = useState<Record<string, { duration: number; percentage: number } | null>>({});
+  const [analyticsErr, setAnalyticsErr] = useState<string | null>(null);
 
   /* Edit modal */
   const [editVideo, setEditVideo] = useState<YouTubeVideo | null>(null);
@@ -29,6 +55,7 @@ export default function DashboardPage() {
   const load = useCallback(async () => {
     if (!isLoggedIn) return;
     setLoading(true);
+    setAnalyticsErr(null);
     try {
       const [channelStats, ytVideos, all] = await Promise.all([
         youtube.getChannelStats(),
@@ -38,6 +65,22 @@ export default function DashboardPage() {
       setStats(channelStats);
       setRecentVideos(ytVideos);
       setLocalEntries(all);
+
+      const [views, growth] = await Promise.all([
+        youtube.getDailyViews().catch(() => []),
+        youtube.getSubscriberGrowth().catch(() => []),
+      ]);
+      setDailyViews(views);
+      setSubGrowth(growth);
+      if (!views.length && !growth.length) {
+        setAnalyticsErr('YouTube Analytics API não disponível. Ative a API no Google Cloud Console.');
+      }
+
+      const retention: Record<string, { duration: number; percentage: number } | null> = {};
+      for (const v of ytVideos.slice(0, 10)) {
+        retention[v.id] = await youtube.getVideoRetention(v.id).catch(() => null);
+      }
+      setRetentionMap(retention);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao carregar YouTube');
     }
@@ -200,23 +243,41 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Charts Placeholder */}
+      {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-surface-card/70 backdrop-blur-sm rounded-xl p-6 border border-border-subtle/50">
-          <h3 className="font-heading text-lg text-text-primary mb-4">Visibilidade ao Longo do Tempo</h3>
-          <div className="flex flex-col items-center justify-center py-12 text-text-muted gap-3">
-            <span className="material-symbols-outlined text-4xl">bar_chart</span>
-            <p className="text-sm">Disponível com o escopo <code className="bg-surface-dim px-2 py-0.5 rounded text-xs">yt-analytics.readonly</code></p>
-            <p className="text-xs">Autorize nas Configurações para ver gráficos de crescimento de inscritos e visualizações por período.</p>
-          </div>
+          <h3 className="font-heading text-lg text-text-primary mb-4">Visualizações (últimos 90 dias)</h3>
+          {analyticsErr ? (
+            <div className="flex flex-col items-center justify-center py-12 text-text-muted gap-3">
+              <span className="material-symbols-outlined text-4xl">bar_chart</span>
+              <p className="text-sm text-center">{analyticsErr}</p>
+              <p className="text-xs text-center">Ative a YouTube Analytics API no Google Cloud Console e autorize o escopo nas Configurações.</p>
+            </div>
+          ) : dailyViews.length === 0 ? (
+            <div className="flex items-center justify-center py-12 text-text-muted">
+              <span className="material-symbols-outlined animate-spin text-lg mr-2">sync</span>
+              <span className="text-sm">Carregando...</span>
+            </div>
+          ) : (
+            <SimpleChart data={dailyViews.map(d => ({ label: d.date.slice(5), value: d.views }))} color="#3B82F6" />
+          )}
         </div>
         <div className="bg-surface-card/70 backdrop-blur-sm rounded-xl p-6 border border-border-subtle/50">
           <h3 className="font-heading text-lg text-text-primary mb-4">Crescimento de Inscritos</h3>
-          <div className="flex flex-col items-center justify-center py-12 text-text-muted gap-3">
-            <span className="material-symbols-outlined text-4xl">trending_up</span>
-            <p className="text-sm">Disponível com o escopo <code className="bg-surface-dim px-2 py-0.5 rounded text-xs">yt-analytics.readonly</code></p>
-            <p className="text-xs">Conecte o YouTube Analytics para acompanhar a evolução diária/semanal/mensal.</p>
-          </div>
+          {analyticsErr ? (
+            <div className="flex flex-col items-center justify-center py-12 text-text-muted gap-3">
+              <span className="material-symbols-outlined text-4xl">trending_up</span>
+              <p className="text-sm text-center">{analyticsErr}</p>
+              <p className="text-xs text-center">Ative a YouTube Analytics API no Google Cloud Console para acompanhar a evolução.</p>
+            </div>
+          ) : subGrowth.length === 0 ? (
+            <div className="flex items-center justify-center py-12 text-text-muted">
+              <span className="material-symbols-outlined animate-spin text-lg mr-2">sync</span>
+              <span className="text-sm">Carregando...</span>
+            </div>
+          ) : (
+            <SimpleChart data={subGrowth.map(d => ({ label: d.date.slice(5), value: d.gained - d.lost }))} color="#22C55E" />
+          )}
         </div>
       </div>
 
@@ -277,7 +338,11 @@ export default function DashboardPage() {
               const views = parseInt(video.statistics?.viewCount || '0');
               const likes = parseInt(video.statistics?.likeCount || '0');
               const comments = parseInt(video.statistics?.commentCount || '0');
-              const retention = likes > 0 ? ((likes / views) * 100).toFixed(1) : '—';
+              const retention = retentionMap[video.id]?.percentage
+                ? retentionMap[video.id]!.percentage.toFixed(1)
+                : likes > 0 && views > 0
+                  ? ((likes / views) * 100).toFixed(1)
+                  : '—';
               return (
                 <div key={video.id}
                   className="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-4 items-center p-3 rounded-lg hover:bg-surface-container-high/20 border border-transparent hover:border-border-subtle transition-all group">
