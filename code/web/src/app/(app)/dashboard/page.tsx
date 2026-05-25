@@ -52,14 +52,14 @@ export default function DashboardPage() {
   const [editVisibility, setEditVisibility] = useState('private');
   const [savingEdit, setSavingEdit] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (force?: boolean) => {
     if (!isLoggedIn) return;
     setLoading(true);
     setAnalyticsErr(null);
     try {
       const [channelStats, ytVideos, all] = await Promise.all([
-        youtube.getChannelStats(),
-        youtube.listVideos(50),
+        youtube.getChannelStats(force),
+        youtube.listVideos(50, force),
         db.videos.toArray(),
       ]);
       setStats(channelStats);
@@ -67,8 +67,8 @@ export default function DashboardPage() {
       setLocalEntries(all);
 
       const [views, growth] = await Promise.all([
-        youtube.getDailyViews().catch(() => []),
-        youtube.getSubscriberGrowth().catch(() => []),
+        youtube.getDailyViews(force).catch(() => []),
+        youtube.getSubscriberGrowth(force).catch(() => []),
       ]);
       setDailyViews(views);
       setSubGrowth(growth);
@@ -78,7 +78,7 @@ export default function DashboardPage() {
 
       const retention: Record<string, { duration: number; percentage: number } | null> = {};
       for (const v of ytVideos.slice(0, 10)) {
-        retention[v.id] = await youtube.getVideoRetention(v.id).catch(() => null);
+        retention[v.id] = await youtube.getVideoRetention(v.id, force).catch(() => null);
       }
       setRetentionMap(retention);
     } catch (err) {
@@ -218,7 +218,7 @@ export default function DashboardPage() {
           <h2 className="font-heading text-3xl text-text-primary">Performance Hub</h2>
           <p className="text-text-muted">Dados em tempo real do seu canal do YouTube.</p>
         </div>
-        <button onClick={load} className="flex items-center gap-2 px-3 py-1.5 text-sm border border-border-subtle rounded-lg hover:border-primary transition-colors">
+        <button onClick={() => load(true)} className="flex items-center gap-2 px-3 py-1.5 text-sm border border-border-subtle rounded-lg hover:border-primary transition-colors">
           <span className="material-symbols-outlined text-sm">refresh</span>Recarregar
         </button>
       </div>

@@ -1,4 +1,4 @@
-import { db } from './db';
+import { db, type CacheEntry } from './db';
 
 function getToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -59,6 +59,26 @@ function costForPath(path: string): number {
   if (path.includes('/videos') && path.includes('upload')) return 1600;
   if (path.includes('/videos')) return 1;
   return 10;
+}
+
+const CACHE_TTL = {
+  channelStats: 300_000,
+  videoList: 300_000,
+  dailyViews: 1_800_000,
+  subscriberGrowth: 1_800_000,
+  videoRetention: 3_600_000,
+};
+
+async function withCache<T>(key: string, ttl: number, fetchFn: () => Promise<T>, force = false): Promise<T> {
+  if (!force) {
+    const cached = await db.cache.where('key').equals(key).first();
+    if (cached && Date.now() - new Date(cached.createdAt).getTime() < ttl) {
+      return cached.data as T;
+    }
+  }
+  const data = await fetchFn();
+  await db.cache.put({ key, data, createdAt: new Date() } as CacheEntry);
+  return data;
 }
 
 async function analyticsFetch<T>(path: string): Promise<T> {
@@ -147,25 +167,27 @@ export const youtube = {
     return { used: quotaUsed, limit: QUOTA_LIMIT, resetDate: localStorage.getItem(RESET_KEY) || new Date().toISOString().split('T')[0] };
   },
 
-  async getChannelStats(): Promise<YouTubeChannelStats> {
-    const data = await youtubeFetch<{ items: Array<{ statistics: YouTubeChannelStats }> }>(
-      '/youtube/v3/channels?part=statistics&mine=true'
-    );
-    return data.items[0]?.statistics || { subscriberCount: '0', videoCount: '0', viewCount: '0' };
+  async getChannelStats(force?: boolean): Promise<YouTubeChannelStats> {
+    return withCache('channelStats', CACHE_TTL.channelStats, async () => {
+      const data = await youtubeFetch<{ items: Array<{ statistics: YouTubeChannelStats }> }>(
+        '/youtube/v3/channels?part=statistics&mine=true'
+      );
+      return data.items[0]?.statistics || { subscriberCount: '0', videoCount: '0', viewCount: '0' };
+    }, force);
   },
 
-  async listVideos(maxResults = 50): Promise<YouTubeVideo[]> {
-    const data = await youtubeFetch<{ items: Array<{ id: { videoId: string }; snippet: YouTubeVideo['snippet'] }> }>(
-      `/youtube/v3/search?forMine=true&part=snippet&type=video&maxResults=${maxResults}&order=date`
-    );
-    const videoIds = data.items.map(v => v.id.videoId).join(',');
-
-    if (!videoIds) return [];
-
-    const stats = await youtubeFetch<{ items: YouTubeVideo[] }>(
-      `/youtube/v3/videos?part=snippet,statistics,status&id=${videoIds}`
-    );
-    return stats.items || [];
+  async listVideos(maxResults = 50, force?: boolean): Promise<YouTubeVideo[]> {
+    return withCache(`videoList-${maxResults}`, CACHE_TTL.videoList, async () => {
+      const data = await youtubeFetch<{ items: Array<{ id: { videoId: string }; snippet: YouTubeVideo['snippet'] }> }>(
+        `/youtube/v3/search?forMine=true&part=snippet&type=video&maxResults=${maxResults}&order=date`
+      );
+      const videoIds = data.items.map(v => v.id.videoId).join(',');
+      if (!videoIds) return [];
+      const stats = await youtubeFetch<{ items: YouTubeVideo[] }>(
+        `/youtube/v3/videos?part=snippet,statistics,status&id=${videoIds}`
+      );
+      return stats.items || [];
+    }, force);
   },
 
   async getVideoStats(videoId: string): Promise<YouTubeVideo> {
@@ -261,38 +283,33 @@ export const youtube = {
     return analyticsFetch(url);
   },
 
-  async getDailyViews(): Promise<{ date: string; views: number }[]> {
-    try {
+  async getDailyViews(force?: boolean): Promise<{ date: string; views: number }[]> {
+    return withCache('dailyViews', CACHE_TTL.dailyViews, async () => {
       const data = await this.getAnalyticsReport('views,likes,subscribersGained,subscribersLost');
       return (data.rows || []).map(r => ({
         date: r[0],
         views: parseInt(r[1]) || 0,
       }));
-    } catch {
-      return [];
-    }
+    }, force);
   },
 
-  async getSubscriberGrowth(): Promise<{ date: string; gained: number; lost: number }[]> {
-    try {
+  async getSubscriberGrowth(force?: boolean): Promise<{ date: string; gained: number; lost: number }[]> {
+    return withCache('subGrowth', CACHE_TTL.subscriberGrowth, async () => {
       const data = await this.getAnalyticsReport('subscribersGained,subscribersLost');
       return (data.rows || []).map(r => ({
         date: r[0],
         gained: parseInt(r[1]) || 0,
         lost: parseInt(r[2]) || 0,
       }));
-    } catch {
-      return [];
-    }
+    }, force);
   },
 
-  async getVideoRetention(videoId: string): Promise<{ duration: number; percentage: number } | null> {
-    try {
+  async getVideoRetention(videoId: string, force?: boolean): Promise<{ duration: number; percentage: number } | null> {
+    return withCache(`retention-${videoId}`, CACHE_TTL.videoRetention, async () => {
       const data = await this.getAnalyticsReport(
         'averageViewDuration,averageViewPercentage',
         'video',
-        '90daysAgo',
-        'today',
+        undefined, undefined,
         `video==${videoId}`,
       );
       if (!data.rows?.length) return null;
@@ -300,8 +317,6 @@ export const youtube = {
         duration: parseFloat(data.rows[0][1]) || 0,
         percentage: parseFloat(data.rows[0][2]) || 0,
       };
-    } catch {
-      return null;
-    }
+    }, force);
   },
 };

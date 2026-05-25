@@ -44,16 +44,28 @@ export interface ApiKey {
   createdAt: Date;
 }
 
+export interface CacheEntry {
+  id?: number;
+  key: string;
+  data: unknown;
+  createdAt: Date;
+}
+
 const db = new Dexie('RocketTube') as Dexie & {
   videos: EntityTable<Video, 'id'>;
   scheduleRules: EntityTable<ScheduleRule, 'id'>;
   apiKeys: EntityTable<ApiKey, 'id'>;
+  cache: EntityTable<CacheEntry, 'id'>;
 };
 
 db.version(1).stores({
   videos: '++id, youtubeId, status, scheduledAt, createdAt',
   scheduleRules: '++id, enabled',
   apiKeys: '++id, name',
+});
+
+db.version(2).stores({
+  cache: '++id, &key',
 });
 
 export { db };
