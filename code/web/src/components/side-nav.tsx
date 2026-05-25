@@ -77,7 +77,7 @@ export default function SideNav() {
             {initials}
           </div>
           <div className="overflow-hidden flex-1 min-w-0">
-            <p className="text-sm font-bold text-on-surface truncate">{user?.name || 'Usuário'}</p>
+            <p className="text-sm font-bold text-on-surface truncate">{mounted && user?.name ? user.name : 'Usuário'}</p>
             <p className="text-[10px] font-mono text-primary uppercase tracking-wider">Plano Premium</p>
           </div>
         </div>
