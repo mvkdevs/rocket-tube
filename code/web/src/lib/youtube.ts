@@ -77,7 +77,12 @@ async function withCache<T>(key: string, ttl: number, fetchFn: () => Promise<T>,
     }
   }
   const data = await fetchFn();
-  await db.cache.put({ key, data, createdAt: new Date() } as CacheEntry);
+  const existing = await db.cache.where('key').equals(key).first();
+  if (existing) {
+    await db.cache.update(existing.id!, { data, createdAt: new Date() });
+  } else {
+    await db.cache.add({ key, data, createdAt: new Date() } as CacheEntry);
+  }
   return data;
 }
 

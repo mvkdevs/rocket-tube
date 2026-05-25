@@ -4,13 +4,15 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { youtube } from '@/lib/youtube';
 
 interface FileEntry {
   id: string;
-  file: File;
   title: string;
-  stored: boolean;
-  error: string;
+  file: File;
+  progress: number;
+  status: 'pending' | 'uploading' | 'done' | 'error';
+  errorMsg: string;
 }
 
 export default function UploadPage() {
@@ -18,7 +20,7 @@ export default function UploadPage() {
   const router = useRouter();
   const dropRef = useRef<HTMLDivElement>(null);
   const [files, setFiles] = useState<FileEntry[]>([]);
-  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
 
   useEffect(() => {
@@ -32,8 +34,9 @@ export default function UploadPage() {
         id: crypto.randomUUID(),
         file,
         title: file.name.replace(/\.[^.]+$/, ''),
-        stored: false,
-        error: '',
+        progress: 0,
+        status: 'pending' as const,
+        errorMsg: '',
       }));
     setFiles(prev => [...prev, ...entries]);
   }, []);
@@ -46,33 +49,54 @@ export default function UploadPage() {
     setFiles(prev => prev.map(f => f.id === id ? { ...f, title } : f));
   }, []);
 
-  async function handleStoreAll() {
-    const toStore = files.filter(f => !f.stored);
-    if (!toStore.length) return;
-    setSaving(true);
+  async function handleUploadAll() {
+    const toUpload = files.filter(f => f.status === 'pending');
+    if (!toUpload.length) return;
 
-    for (const entry of toStore) {
+    setUploading(true);
+
+    for (const entry of toUpload) {
+      setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: 'uploading', progress: 0, errorMsg: '' } : f));
+
       try {
-        await db.videos.add({
+        const dbId = await db.videos.add({
           title: entry.title,
           description: '',
           tags: [],
           fileName: entry.file.name,
-          file: entry.file,
           fileSize: entry.file.size,
           status: 'draft',
           createdAt: new Date(),
           updatedAt: new Date(),
         });
-        setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, stored: true } : f));
+
+        setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, progress: 10 } : f));
+
+        const result = await youtube.uploadVideo(
+          entry.file,
+          { title: entry.title, description: '', tags: [], privacyStatus: 'private' },
+          (progress) => {
+            setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, progress: 10 + Math.round(progress * 0.85) } : f));
+          },
+        );
+
+        await db.videos.update(dbId, {
+          youtubeId: result.id,
+          status: 'ready',
+          updatedAt: new Date(),
+        });
+
+        setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: 'done', progress: 100 } : f));
       } catch (err) {
-        setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, error: err instanceof Error ? err.message : 'Erro ao salvar' } : f));
+        const msg = err instanceof Error ? err.message : 'Erro desconhecido';
+        setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: 'error', errorMsg: msg } : f));
       }
     }
 
-    setSaving(false);
-    router.push('/editor');
+    setUploading(false);
   }
+
+  const allDone = files.length > 0 && files.every(f => f.status === 'done' || f.status === 'error');
 
   function formatSize(bytes: number) {
     if (bytes < 1e6) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -93,7 +117,7 @@ export default function UploadPage() {
         <div>
           <h1 className="text-2xl font-heading font-bold">Upload de Vídeos</h1>
           <p className="text-on-surface-variant text-sm">
-            Arraste múltiplos arquivos ou clique para selecionar. Os vídeos serão salvos para edição antes de publicar no YouTube.
+            Arraste múltiplos arquivos ou clique para selecionar.
           </p>
         </div>
 
@@ -126,15 +150,19 @@ export default function UploadPage() {
             <div className="p-4 border-b border-border-subtle flex items-center justify-between">
               <div>
                 <h3 className="font-heading text-lg">{files.length} arquivo(s)</h3>
-                <p className="text-xs text-text-muted">Revise os títulos antes de enviar para edição</p>
+                <p className="text-xs text-text-muted">Revise os títulos antes de enviar</p>
               </div>
             </div>
             <div className="p-4 space-y-3">
               {files.map((entry) => (
                 <div key={entry.id} className="flex items-start gap-3 rounded-lg border border-border-subtle p-3">
                   <div className="w-10 h-10 shrink-0 rounded-lg bg-surface-container-high flex items-center justify-center">
-                    {entry.stored ? (
+                    {entry.status === 'done' ? (
                       <span className="material-symbols-outlined text-success" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
+                    ) : entry.status === 'uploading' ? (
+                      <span className="material-symbols-outlined text-primary animate-spin">sync</span>
+                    ) : entry.status === 'error' ? (
+                      <span className="material-symbols-outlined text-error">error</span>
                     ) : (
                       <span className="material-symbols-outlined text-text-muted">movie</span>
                     )}
@@ -143,16 +171,23 @@ export default function UploadPage() {
                     <input
                       value={entry.title}
                       onChange={(e) => updateTitle(entry.id, e.target.value)}
-                      disabled={entry.stored}
+                      disabled={entry.status === 'uploading' || entry.status === 'done'}
                       className="w-full bg-surface-dim border border-border-subtle rounded-lg px-3 py-1.5 text-sm focus:border-primary outline-none transition-all disabled:opacity-60"
                     />
                     <div className="flex items-center gap-3 text-xs text-text-muted">
                       <span className="truncate">{entry.file.name}</span>
                       <span>{formatSize(entry.file.size)}</span>
                     </div>
-                    {entry.error && <p className="text-xs text-error">{entry.error}</p>}
+                    {entry.status === 'uploading' && (
+                      <div className="w-full h-1.5 bg-surface-dim rounded-full overflow-hidden">
+                        <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${entry.progress}%` }} />
+                      </div>
+                    )}
+                    {entry.errorMsg && (
+                      <p className="text-xs text-error">{entry.errorMsg}</p>
+                    )}
                   </div>
-                  {!entry.stored && (
+                  {entry.status === 'pending' && (
                     <button onClick={() => removeFile(entry.id)} className="shrink-0 text-text-muted hover:text-on-surface transition-colors">
                       <span className="material-symbols-outlined text-lg">close</span>
                     </button>
@@ -160,23 +195,32 @@ export default function UploadPage() {
                 </div>
               ))}
 
-              <button
-                onClick={handleStoreAll}
-                disabled={saving}
-                className="w-full py-3 bg-primary text-black rounded-lg text-sm font-bold hover:bg-rocket-red-hover hover:text-white transition-all active:scale-95 disabled:opacity-50"
-              >
-                {saving ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <span className="material-symbols-outlined animate-spin text-lg">sync</span>
-                    Salvando...
-                  </span>
-                ) : (
-                  <span className="flex items-center justify-center gap-2">
-                    <span className="material-symbols-outlined text-lg">save</span>
-                    Enviar para Edição ({files.length} arquivo(s))
-                  </span>
-                )}
-              </button>
+              {allDone ? (
+                <button
+                  onClick={() => router.push('/editor')}
+                  className="w-full py-3 bg-primary text-black rounded-lg text-sm font-bold hover:bg-rocket-red-hover hover:text-white transition-all active:scale-95"
+                >
+                  Ir para Editor Grid
+                </button>
+              ) : (
+                <button
+                  onClick={handleUploadAll}
+                  disabled={uploading || files.every(f => f.status === 'done')}
+                  className="w-full py-3 bg-primary text-black rounded-lg text-sm font-bold hover:bg-rocket-red-hover hover:text-white transition-all active:scale-95 disabled:opacity-50"
+                >
+                  {uploading ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <span className="material-symbols-outlined animate-spin text-lg">sync</span>
+                      Enviando... {files.filter(f => f.status === 'done').length}/{files.filter(f => f.status !== 'done').length}
+                    </span>
+                  ) : (
+                    <span className="flex items-center justify-center gap-2">
+                      <span className="material-symbols-outlined text-lg">cloud_upload</span>
+                      Enviar {files.length} arquivo(s) para o YouTube
+                    </span>
+                  )}
+                </button>
+              )}
             </div>
           </div>
         )}
