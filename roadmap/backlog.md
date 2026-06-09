@@ -161,6 +161,7 @@ code/web/src/app/
 | 2.7 | Agendamento (regra "postar X a cada Y dias") | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` |
 | 2.8 | Upload multi-arquivo (drag & drop múltiplos) | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` |
 | 2.9 | Testes E2E com Playwright | Pendente | — | — | — |
+| 2.10 | **Bug: preview de vídeo redireciona ao YouTube** — Player embed falhando; implementar fallback com video nativo + youtube-nocookie | Pendente | — | — | — |
 
 ### Critérios de Sucesso
 - Setup Wizard concluído em < 5 minutos
@@ -255,12 +256,24 @@ code/web/src/app/
 **Status:** 🔵 Futuro
 
 ### Entregáveis
-- [ ] **Integração TikTok API** — Upload de vídeos curtos
+- [ ] **Integração TikTok API** — Upload + agendamento inteligente em lote (réplica do fluxo YouTube)
 - [ ] **Instagram Reels via Meta API** — Fluxo OAuth 2.0 para contas profissionais
 - [ ] **Repostagem Inteligente** — Botão "Invasão Digital" que replica vídeo em todas as redes
 
+### Tasks TikTok
+| # | Tarefa | Status | Obs |
+|---|--------|--------|-----|
+| 4.1 | Camada de abstração `PlatformClient` (interface comum upload/publish) | Pendente | Desacoplar youtube.ts |
+| 4.2 | Cliente `tiktok.ts` (upload, publish, status, OAuth) | Pendente | ~200 linhas |
+| 4.3 | Backend: módulo auth TikTok (OAuth PKCE) no NestJS | Pendente | Novo endpoint `/auth/tiktok` |
+| 4.4 | DB: migração IndexedDB para `platform`, `platformId`, `platformUrl` | Pendente | Version 4 do Dexie |
+| 4.5 | UI: seletor de plataforma no upload + coluna na grade de edição | Pendente | Editor + upload pages |
+| 4.6 | UI: botão "Publicar no TikTok" + status por plataforma | Pendente | Replicar fluxo YouTube |
+| 4.7 | Agendamento Inteligente replicado para TikTok | Pendente | Reuso do SmartScheduleDialog |
+
 ### Critérios de Sucesso
 - Publicação simultânea em 3 plataformas
+- Agendamento em lote funcionando no TikTok (igual ao YouTube)
 - Legendas otimizadas por plataforma
 
 ---
@@ -331,4 +344,4 @@ code/web/src/app/
 
 *Consolidado dos documentos: roadmap.md, plano-de-execucao.md, TODO.md*
 *Baseado nos .docx: "🚀 Roadmap_ MvK RocketTube.docx" e "🚀 Plano de Produto_ MvK YouTube Rocket.docx"*
-*Última atualização: 2026-05-22 12:13*
+*Última atualização: 09/06/2026*
