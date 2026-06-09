@@ -18,12 +18,14 @@ export function SmartScheduleDialog({ open, onClose, videos, onConfirm }: Props)
   const [inOrder, setInOrder] = useState(true);
   const [randomize, setRandomize] = useState(false);
   const [randKey, setRandKey] = useState(0);
+  const [useMargin, setUseMargin] = useState(false);
+  const [marginMinutes, setMarginMinutes] = useState(15);
 
   const preview = useMemo(() => {
     if (!videos.length) return [];
-    return generateSmartSlots(videos.length, maxPerDay, startTime, endTime, inOrder, randomize);
+    return generateSmartSlots(videos.length, maxPerDay, startTime, endTime, inOrder, randomize, useMargin ? marginMinutes : 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [videos.length, maxPerDay, startTime, endTime, inOrder, randomize, randKey]);
+  }, [videos.length, maxPerDay, startTime, endTime, inOrder, randomize, useMargin, marginMinutes, randKey]);
 
   const daysCount = new Set(preview.map(s => s.date.toDateString())).size;
 
@@ -66,6 +68,27 @@ export function SmartScheduleDialog({ open, onClose, videos, onConfirm }: Props)
             </div>
             <span className="text-sm">Publicar na ordem da lista</span>
           </label>
+
+          <label className="flex items-center gap-3 py-2 cursor-pointer select-none">
+            <div onClick={() => setUseMargin(!useMargin)}
+              className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${useMargin ? 'bg-primary border-primary' : 'border-border-subtle'}`}>
+              {useMargin && <span className="material-symbols-outlined text-[14px] text-white">check</span>}
+            </div>
+            <span className="text-sm">Margem nos horários</span>
+          </label>
+
+          {useMargin && (
+            <div className="flex items-center gap-3 pl-8">
+              <span className="text-xs text-text-muted">±</span>
+              <input type="number" min={1} max={120} value={marginMinutes}
+                onChange={e => setMarginMinutes(Math.max(1, Math.min(120, Number(e.target.value))))}
+                className="w-20 bg-surface-dim border border-border-subtle rounded-lg px-3 py-1.5 text-sm focus:border-primary outline-none text-center" />
+              <span className="text-xs text-text-muted">minutos de margem por horário</span>
+              <div className="ml-auto text-[11px] text-text-muted italic">
+                primeiro e último do dia permanecem fixos
+              </div>
+            </div>
+          )}
 
           <div className="border-t border-border-subtle pt-4">
             <div className="flex items-center justify-between mb-3">

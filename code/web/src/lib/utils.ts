@@ -32,6 +32,7 @@ export function generateSmartSlots(
   endTime: string,
   inOrder: boolean,
   randomize: boolean,
+  marginMinutes: number = 0,
 ): SmartSlot[] {
   const [startH, startM] = startTime.split(':').map(Number);
   const [endH, endM] = endTime.split(':').map(Number);
@@ -49,14 +50,27 @@ export function generateSmartSlots(
 
   while (remaining > 0) {
     const countToday = Math.min(remaining, maxPerDay);
-    const offsets = randomize
-      ? randomOffsets(countToday, availableMinutes)
-      : Array.from({ length: countToday }, (_, i) =>
-          countToday > 1 ? Math.round(i * availableMinutes / (countToday - 1)) : 0
-        );
+    let offsets: number[];
+    if (randomize) {
+      offsets = randomOffsets(countToday, availableMinutes);
+    } else {
+      offsets = Array.from({ length: countToday }, (_, i) =>
+        countToday > 1 ? Math.round(i * availableMinutes / (countToday - 1)) : 0
+      );
+      if (marginMinutes > 0 && countToday > 2) {
+        for (let i = 1; i < countToday - 1; i++) {
+          const jitter = (Math.random() * 2 - 1) * marginMinutes;
+          offsets[i] = Math.max(0, Math.min(availableMinutes, offsets[i] + jitter * 60));
+        }
+        offsets.sort((a, b) => a - b);
+        offsets[0] = 0;
+        offsets[countToday - 1] = availableMinutes;
+      }
+    }
     for (let i = 0; i < countToday; i++) {
       const slotDate = new Date(currentDay);
-      slotDate.setHours(startH, startM + Math.round(offsets[i]), 0, 0);
+      const totalMin = startMinutes + Math.round(offsets[i]);
+      slotDate.setHours(Math.floor(totalMin / 60), totalMin % 60, 0, 0);
       const d = slotDate;
       const label = `${dayNames[d.getDay()]}, ${d.toLocaleDateString('pt-BR')} — ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
       slots.push({ date: slotDate, label, videoIndex: 0 });
