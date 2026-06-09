@@ -84,9 +84,7 @@ export function SmartScheduleDialog({ open, onClose, videos, onConfirm }: Props)
                 onChange={e => setMarginMinutes(Math.max(1, Math.min(120, Number(e.target.value))))}
                 className="w-20 bg-surface-dim border border-border-subtle rounded-lg px-3 py-1.5 text-sm focus:border-primary outline-none text-center" />
               <span className="text-xs text-text-muted">minutos de margem por horário</span>
-              <div className="ml-auto text-[11px] text-text-muted italic">
-                primeiro e último do dia permanecem fixos
-              </div>
+
             </div>
           )}
 
