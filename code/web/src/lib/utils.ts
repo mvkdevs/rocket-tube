@@ -58,11 +58,18 @@ export function generateSmartSlots(
         countToday > 1 ? Math.round(i * availableMinutes / (countToday - 1)) : 0
       );
       if (marginMinutes > 0) {
-        for (let i = 0; i < countToday; i++) {
-          const jitter = (Math.random() * 2 - 1) * marginMinutes * 60;
-          offsets[i] = Math.max(0, Math.min(availableMinutes, offsets[i] + jitter));
+        const marginSec = marginMinutes * 60;
+        offsets[0] = Math.max(0, Math.min(availableMinutes, 0 + (Math.random() * 2 - 1) * marginSec));
+        offsets[countToday - 1] = Math.max(0, Math.min(availableMinutes, availableMinutes + (Math.random() * 2 - 1) * marginSec));
+        if (countToday > 2) {
+          const range = offsets[countToday - 1] - offsets[0];
+          const segSize = range / (countToday - 1);
+          for (let i = 1; i < countToday - 1; i++) {
+            const segStart = offsets[0] + i * segSize;
+            const segEnd = offsets[0] + (i + 1) * segSize;
+            offsets[i] = segStart + Math.random() * (segEnd - segStart);
+          }
         }
-        offsets.sort((a, b) => a - b);
       }
     }
     for (let i = 0; i < countToday; i++) {
