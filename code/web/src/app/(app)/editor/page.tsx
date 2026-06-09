@@ -681,10 +681,10 @@ export default function EditorPage() {
               </button>
             </div>
             <div className="p-4">
-              {previewVideo.youtubeUrl ? (
+              {previewVideo.youtubeId ? (
                 <div className="aspect-video rounded-lg overflow-hidden bg-black">
                   <iframe
-                    src={`https://www.youtube.com/embed/${previewVideo.youtubeId}`}
+                    src={`https://www.youtube-nocookie.com/embed/${previewVideo.youtubeId}`}
                     className="w-full h-full"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
@@ -698,6 +698,16 @@ export default function EditorPage() {
                 >
                   <source src={objectUrls[previewVideo.id!]} />
                 </video>
+              ) : previewVideo.youtubeUrl ? (
+                <div className="aspect-video rounded-lg bg-surface-container-highest flex flex-col items-center justify-center gap-3">
+                  <span className="material-symbols-outlined text-5xl text-text-muted">play_circle</span>
+                  <p className="text-sm text-text-muted">Arquivo local indisponível</p>
+                  <a href={previewVideo.youtubeUrl} target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-bold bg-primary text-on-primary rounded-lg hover:bg-rocket-red-hover transition-all">
+                    <span className="material-symbols-outlined text-sm">open_in_new</span>
+                    Assistir no YouTube
+                  </a>
+                </div>
               ) : (
                 <div className="aspect-video rounded-lg bg-surface-container-highest flex items-center justify-center">
                   <span className="material-symbols-outlined text-6xl text-text-muted">play_circle</span>
