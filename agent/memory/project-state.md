@@ -46,9 +46,9 @@
 
 | Métrica | Valor |
 |---------|-------|
-| **Commits** | 16+ (de `023124a` a `012100d`) |
+| **Commits** | 23+ (de `023124a` a `2ee78d4`) |
 | **Arquivos de código** | ~75+ (API + Web + pacotes) |
-| **Código escrito** | ~7k+ linhas (TypeScript) |
+| **Código escrito** | ~7.5k+ linhas (TypeScript) |
 | **Fase atual** | Fase 2 — App Web Dashboard (~89%) |
 | **Pacotes** | api, web, shared, ui, config |
 | **DB** | SQLite (`code/api/data/rocket-tube.db`) + IndexedDB (navegador) |
