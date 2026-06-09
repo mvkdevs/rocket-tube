@@ -76,7 +76,6 @@ export function generateSmartSlots(
             offsets[i] = Math.round(cursor);
             if (i < countToday - 1) cursor += gaps[i];
           }
-          offsets[countToday - 1] = Math.round(offsets[0] + cursor);
         }
       }
     }
