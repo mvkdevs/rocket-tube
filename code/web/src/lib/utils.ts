@@ -59,16 +59,24 @@ export function generateSmartSlots(
       );
       if (marginMinutes > 0) {
         const marginSec = marginMinutes * 60;
-        offsets[0] = Math.max(0, Math.min(availableMinutes, 0 + (Math.random() * 2 - 1) * marginSec));
-        offsets[countToday - 1] = Math.max(0, Math.min(availableMinutes, availableMinutes + (Math.random() * 2 - 1) * marginSec));
+        const clamp = (v: number) => Math.max(0, Math.min(availableMinutes, v));
+        offsets[0] = clamp(0 + (Math.random() * 2 - 1) * marginSec);
+        offsets[countToday - 1] = clamp(availableMinutes + (Math.random() * 2 - 1) * marginSec);
         if (countToday > 2) {
           const range = offsets[countToday - 1] - offsets[0];
-          const segSize = range / (countToday - 1);
-          for (let i = 1; i < countToday - 1; i++) {
-            const segStart = offsets[0] + i * segSize;
-            const segEnd = offsets[0] + (i + 1) * segSize;
-            offsets[i] = segStart + Math.random() * (segEnd - segStart);
+          const avgInterval = range / (countToday - 1);
+          const minGap = Math.round(avgInterval * 0.6);
+          const reserved = (countToday - 1) * minGap;
+          const slack = Math.max(0, range - reserved);
+          const weights = Array.from({ length: countToday - 1 }, () => Math.random());
+          const totalWeight = weights.reduce((a, b) => a + b, 0);
+          const gaps = weights.map(w => minGap + (w / totalWeight) * slack);
+          let cursor = offsets[0];
+          for (let i = 0; i < countToday; i++) {
+            offsets[i] = Math.round(cursor);
+            if (i < countToday - 1) cursor += gaps[i];
           }
+          offsets[countToday - 1] = Math.round(offsets[0] + cursor);
         }
       }
     }
