@@ -5,7 +5,7 @@
 
 ---
 
-## Fase Atual: App Web Dashboard (Fase 2) — 78%
+## Fase Atual: App Web Dashboard (Fase 2) — 89%
 
 ### Fase 1 — API (NestJS) ✅ Concluída
 - [x] Scaffold NestJS em `code/api/`
@@ -15,14 +15,25 @@
 - [x] Videos Module: CRUD + upload multer + file serve + batch
 - [x] Schedule Module: ScheduleRule entity + CRUD + apply + timeline
 
-### Fase 2 — App Web Dashboard (Next.js) 🟡 78%
+### Fase 2 — App Web Dashboard (Next.js) 🟡 89%
 - [x] Scaffold Next.js 16 App Router + shadcn/ui v4
 - [x] Auth context + Google OAuth (PKCE)
 - [x] API client + pages (login, dashboard, api-keys, upload, editor, schedule)
 - [x] Design system CSS vars (Rocket Red, Blast Orange, Cosmic Purple)
 - [x] Upload multi-arquivo drag & drop
-- [x] Grade de Edição (⭐) com edição inline + save em lote
+- [x] Grade de Edição (⭐) — 5 colunas, inline editing, batch save
 - [x] Agendamento com regras + timeline
+- [x] Sidebar colapsável (desktop w-64/w-16, mobile drawer)
+- [x] Top bar responsivo (hamburger, search collapse)
+- [x] YouTube API error handling + retry with exponential backoff
+- [x] Quota tracking system removido completamente
+- [x] Multi-resolution thumbnail fallback chain
+- [x] CATEGORY_IDS mapping (gaming→20, technology→28, etc.)
+- [x] Video thumbnail generation from first frame
+- [x] publishAt support with privacyStatus: 'private'
+- [x] Real thumbnail URL fetch após upload via getVideoStats()
+- [x] Custom thumbnail upload (setThumbnail())
+- [x] Agendamento Inteligente em lote (SmartScheduleDialog + generateSmartSlots)
 - [ ] Setup Wizard
 - [ ] Testes E2E
 
@@ -35,12 +46,12 @@
 
 | Métrica | Valor |
 |---------|-------|
-| **Commits** | 11 (de `023124a` a `6e32653`) |
-| **Arquivos de código** | ~70+ (API + Web + pacotes) |
-| **Código escrito** | ~5k+ linhas (TypeScript) |
-| **Fase atual** | Fase 2 — App Web Dashboard (~78%) |
+| **Commits** | 16+ (de `023124a` a `012100d`) |
+| **Arquivos de código** | ~75+ (API + Web + pacotes) |
+| **Código escrito** | ~7k+ linhas (TypeScript) |
+| **Fase atual** | Fase 2 — App Web Dashboard (~89%) |
 | **Pacotes** | api, web, shared, ui, config |
-| **DB** | SQLite (`code/api/data/rocket-tube.db`) |
+| **DB** | SQLite (`code/api/data/rocket-tube.db`) + IndexedDB (navegador) |
 | **Entidades** | User, ApiKey, Video, ScheduleRule |
 
 ---
@@ -49,10 +60,10 @@
 
 | Risco | Impacto | Mitigação |
 |-------|---------|-----------|
-| Dependência de Redis/BullMQ adiada | Alto | Upload/edição/agendamento funcionam, mas sem publish real |
-| Cota YouTube API por usuário | Médio | BYOK resolve, mas validação é crítica |
+| Dependência de Redis/BullMQ adiada | Médio | Upload/edição/agendamento funcionam localmente, publish YouTube feito do frontend |
 | Sem testes automatizados | Médio | E2E pendente na Fase 2.9 |
+| IndexedDB como storage primário | Médio | Dados persistem no navegador; sem sync entre dispositivos |
 
 ---
 
-*Última atualização: 22/05/2026 - 13:50:00*
+*Última atualização: 09/06/2026*

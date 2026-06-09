@@ -5,9 +5,55 @@ import { db, type Video } from '@/lib/db';
 import { youtube } from '@/lib/youtube';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
+import { SmartScheduleDialog } from '@/components/smart-schedule-dialog';
+import type { SmartSlot } from '@/lib/utils';
 
-const UPLOAD_COST = 1600;
-const UPDATE_COST = 1;
+async function generateVideoThumbnail(file: File): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.playsInline = true;
+    video.muted = true;
+
+    const url = URL.createObjectURL(file);
+    video.src = url;
+
+    video.addEventListener('loadedmetadata', () => {
+      video.currentTime = Math.min(1, video.duration / 2);
+    });
+
+    video.addEventListener('seeked', () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = 180;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error('Canvas not available'));
+        return;
+      }
+      ctx.drawImage(video, 0, 0, 320, 180);
+      canvas.toBlob((blob) => {
+        URL.revokeObjectURL(url);
+        if (blob) resolve(blob);
+        else reject(new Error('Failed to generate thumbnail'));
+      }, 'image/jpeg', 0.8);
+    });
+
+    video.addEventListener('error', () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Failed to load video for thumbnail'));
+    });
+  });
+}
+
+const CATEGORY_IDS: Record<string, string> = {
+  gaming: '20',
+  technology: '28',
+  entertainment: '24',
+  education: '27',
+  music: '10',
+};
 
 export default function EditorPage() {
   const { isLoggedIn } = useAuth();
@@ -20,17 +66,18 @@ export default function EditorPage() {
   const [alerts, setAlerts] = useState<string[]>([]);
   const [publishing, setPublishing] = useState<number | null>(null);
   const [publishProgress, setPublishProgress] = useState<Record<number, number>>({});
-  const [quota, setQuota] = useState<{ used: number; limit: number; resetDate: string }>({ used: 0, limit: 10000, resetDate: '' });
   const [objectUrls, setObjectUrls] = useState<Record<number, string>>({});
   const [thumbUrls, setThumbUrls] = useState<Record<number, string>>({});
   const [previewVideo, setPreviewVideo] = useState<Video | null>(null);
   const objectUrlsRef = useRef<Record<number, string>>({});
   const thumbUrlsRef = useRef<Record<number, string>>({});
   const [bulkAction, setBulkAction] = useState<'tags' | 'category' | 'schedule' | null>(null);
+  const [showSmartDialog, setShowSmartDialog] = useState(false);
   const [bulkTagValue, setBulkTagValue] = useState('');
   const [bulkCategoryValue, setBulkCategoryValue] = useState('');
   const [bulkDateValue, setBulkDateValue] = useState('');
   const [gridKey, setGridKey] = useState(0);
+  const [thumbErrors, setThumbErrors] = useState<Record<number, number>>({});
 
   const applyBulkAction = async () => {
     if (!selected.length) return;
@@ -68,6 +115,25 @@ export default function EditorPage() {
     try {
       const all = await db.videos.toArray();
       setVideos(all);
+      setThumbErrors({});
+
+      console.log('=== VÍDEOS CARREGADOS NO GRID ===');
+      console.table(all.map(v => ({
+        id: v.id,
+        title: v.title,
+        youtubeId: v.youtubeId,
+        youtubeUrl: v.youtubeUrl,
+        thumbnailUrl: v.thumbnailUrl,
+        thumbnailFile: v.thumbnailFile ? `File(${v.thumbnailFile.name})` : null,
+        file: v.file ? `File(${v.file.name}, ${(v.file.size / 1e6).toFixed(1)}MB)` : null,
+        fileSize: v.fileSize,
+        status: v.status,
+        errorMessage: v.errorMessage,
+        createdAt: v.createdAt?.toISOString?.() || v.createdAt,
+        updatedAt: v.updatedAt?.toISOString?.() || v.updatedAt,
+        uploadedAt: v.uploadedAt?.toISOString?.() || v.uploadedAt,
+        scheduledAt: v.scheduledAt?.toISOString?.() || v.scheduledAt,
+      })));
       const now = new Date();
       const atrasados = all.filter(v => v.status === 'uploaded' && v.scheduledAt && new Date(v.scheduledAt) < now);
       const falhos = all.filter(v => v.status === 'failed');
@@ -75,7 +141,6 @@ export default function EditorPage() {
       if (atrasados.length) msgs.push(`${atrasados.length} vídeo(s) com agendamento vencido — marque como "Público" se já estão visíveis no YouTube.`);
       if (falhos.length) msgs.push(`${falhos.length} vídeo(s) com falha na publicação.`);
       setAlerts(msgs);
-      setQuota(await youtube.getQuota());
 
       Object.values(objectUrlsRef.current).forEach(URL.revokeObjectURL);
       Object.values(thumbUrlsRef.current).forEach(URL.revokeObjectURL);
@@ -92,6 +157,20 @@ export default function EditorPage() {
       thumbUrlsRef.current = thumbs;
       setObjectUrls(urls);
       setThumbUrls(thumbs);
+
+      for (const v of all) {
+        if (v.id !== undefined && v.file && !v.thumbnailUrl && !v.thumbnailFile) {
+          generateVideoThumbnail(v.file)
+            .then(async (blob) => {
+              const thumbFile = new File([blob], 'thumbnail.jpg', { type: 'image/jpeg' });
+              await db.videos.update(v.id!, { thumbnailFile: thumbFile, updatedAt: new Date() });
+              const thumbUrl = URL.createObjectURL(thumbFile);
+              thumbUrlsRef.current[v.id!] = thumbUrl;
+              setThumbUrls(prev => ({ ...prev, [v.id!]: thumbUrl }));
+            })
+            .catch(() => {});
+        }
+      }
     } catch { setVideos([]); }
     setLoading(false);
     setGridKey(prev => prev + 1);
@@ -125,13 +204,11 @@ export default function EditorPage() {
       const el = document.querySelector(`[data-video-id="${id}"]`);
       if (!el) continue;
       const title = (el.querySelector('[data-field="title"]') as HTMLInputElement)?.value;
-      const tagsRaw = (el.querySelector('[data-field="tags"]') as HTMLInputElement)?.value;
-      const desc = (el.querySelector('[data-field="description"]') as HTMLInputElement)?.value;
+      const desc = (el.querySelector('[data-field="description"]') as HTMLTextAreaElement)?.value;
       const category = (el.querySelector('[data-field="category"]') as HTMLSelectElement)?.value;
       const scheduledRaw = (el.querySelector('[data-field="scheduled"]') as HTMLInputElement)?.value;
       await db.videos.update(id, {
         ...(title !== undefined && { title }),
-        ...(tagsRaw !== undefined && { tags: tagsRaw.split(',').map(t => t.trim()).filter(Boolean) }),
         ...(desc !== undefined && { description: desc }),
         ...(category !== undefined && { category }),
         ...(scheduledRaw ? { scheduledAt: new Date(scheduledRaw) } : {}),
@@ -173,14 +250,7 @@ export default function EditorPage() {
   const handlePublish = async (video: Video) => {
     if (publishing || video.id === undefined) return;
 
-    const needsUpload = !video.youtubeUrl;
-    const cost = needsUpload ? UPLOAD_COST : UPDATE_COST;
-
-    const remaining = quota.limit - quota.used;
-    if (remaining < cost) {
-      setAlerts(prev => [...prev, `Cota diária da API YouTube esgotada (${quota.used}/${quota.limit}).`]);
-      return;
-    }
+    const needsUpload = !video.youtubeId && !video.youtubeUrl;
 
     if (needsUpload) {
       const file = video.file;
@@ -201,6 +271,7 @@ export default function EditorPage() {
             tags: video.tags || [],
             privacyStatus: video.scheduledAt ? 'public' : 'private',
             publishAt: video.scheduledAt ? new Date(video.scheduledAt).toISOString() : undefined,
+            categoryId: video.category ? CATEGORY_IDS[video.category] || video.category : undefined,
           },
           (progress) => {
             setPublishProgress(prev => ({ ...prev, [video.id!]: progress }));
@@ -208,7 +279,9 @@ export default function EditorPage() {
         );
 
         const youtubeUrl = `https://www.youtube.com/watch?v=${result.id}`;
-        const thumbUrl = `https://img.youtube.com/vi/${result.id}/default.jpg`;
+
+        const videoDetails = await youtube.getVideoStats(result.id);
+        const thumbUrl = videoDetails?.snippet?.thumbnails?.default?.url || `https://img.youtube.com/vi/${result.id}/mqdefault.jpg`;
 
         await db.videos.update(video.id, {
           youtubeId: result.id,
@@ -229,17 +302,32 @@ export default function EditorPage() {
       setPublishing(video.id);
 
       try {
+        const publishAt = video.scheduledAt && new Date(video.scheduledAt) > new Date()
+          ? new Date(video.scheduledAt).toISOString()
+          : undefined;
+
         await youtube.updateVideo(video.youtubeId!, {
           title: video.title,
           description: video.description,
           tags: video.tags || [],
-          category: video.category,
+          category: video.category ? CATEGORY_IDS[video.category] || video.category : undefined,
+          publishAt: video.scheduledAt ? new Date(video.scheduledAt).toISOString() : undefined,
         });
 
-        await db.videos.update(video.id, {
+        if (video.thumbnailFile) {
+          await youtube.setThumbnail(video.youtubeId!, video.thumbnailFile).catch(() => {});
+        }
+
+        const videoDetails = await youtube.getVideoStats(video.youtubeId!).catch(() => null);
+        const thumbUrl = videoDetails?.snippet?.thumbnails?.default?.url || video.thumbnailUrl;
+
+        const updates: Partial<Video> & { updatedAt: Date } = {
           status: 'uploaded',
           updatedAt: new Date(),
-        });
+        };
+        if (thumbUrl) updates.thumbnailUrl = thumbUrl;
+
+        await db.videos.update(video.id, updates);
 
         setAlerts(prev => [...prev, `"${video.title}" atualizado no YouTube!`]);
       } catch (err) {
@@ -254,20 +342,10 @@ export default function EditorPage() {
   };
 
   const handlePublishSelected = async () => {
-    const toUpload = videos.filter(v => selected.includes(v.id!) && !v.youtubeUrl);
-    const toUpdate = videos.filter(v => selected.includes(v.id!) && !!v.youtubeUrl);
+    const toUpload = videos.filter(v => selected.includes(v.id!) && !v.youtubeId && !v.youtubeUrl);
+    const toUpdate = videos.filter(v => selected.includes(v.id!) && (!!v.youtubeId || !!v.youtubeUrl));
     if (!toUpload.length && !toUpdate.length) {
       setAlerts(prev => [...prev, `Nenhum vídeo selecionado precisa de ação. Selecione vídeos sem URL do YouTube para enviar, ou com URL para atualizar.`]);
-      return;
-    }
-
-    const remaining = quota.limit - quota.used;
-    const uploadCost = toUpload.length * UPLOAD_COST;
-    const updateCost = toUpdate.length * UPDATE_COST;
-    const totalCost = uploadCost + updateCost;
-
-    if (totalCost > remaining) {
-      setAlerts(prev => [...prev, `Cota insuficiente: precisa de ${totalCost}, tem apenas ${remaining}. Reduza a seleção.`]);
       return;
     }
 
@@ -277,8 +355,17 @@ export default function EditorPage() {
     for (const v of toUpdate) {
       await handlePublish(v);
     }
+  };
 
-    setQuota(await youtube.getQuota());
+  const handleSmartSchedule = async (slots: SmartSlot[]) => {
+    for (const slot of slots) {
+      const videoId = selected[slot.videoIndex];
+      if (videoId === undefined) continue;
+      await db.videos.update(videoId, { scheduledAt: slot.date, updatedAt: new Date() });
+    }
+    setShowSmartDialog(false);
+    setAlerts(prev => [...prev, `${slots.length} vídeo(s) agendados com sucesso!`]);
+    await loadVideos();
   };
 
   const openPreview = (video: Video) => setPreviewVideo(video);
@@ -362,6 +449,11 @@ export default function EditorPage() {
               disabled={!selected.length}>
               <span className="material-symbols-outlined text-sm">calendar_month</span>Agendar
             </button>
+            <button onClick={() => { if (selected.length) setShowSmartDialog(true); }}
+              className="flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all bg-surface-card border-border-subtle hover:border-text-muted hover:text-primary"
+              disabled={!selected.length}>
+              <span className="material-symbols-outlined text-sm">auto_schedule</span>Agend. Inteligente
+            </button>
           </div>
           <div className="flex items-center gap-2 bg-surface-container p-1 rounded-lg border border-border-subtle shadow-lg">
             <button onClick={() => handleSave()} disabled={modified.size === 0}
@@ -374,22 +466,6 @@ export default function EditorPage() {
               <span className="material-symbols-outlined text-sm">publish</span>Enviar / Atualizar no YouTube
             </button>
           </div>
-        </div>
-        {/* Quota bar */}
-        <div className="mt-3 flex items-center gap-4 text-xs text-text-muted">
-          <span className="flex items-center gap-1">
-            <span className="material-symbols-outlined text-sm">speed</span>
-            Cota YouTube: {quota.used}/{quota.limit}
-          </span>
-          <div className="w-40 h-1.5 bg-surface-dim rounded-full overflow-hidden">
-            <div className="h-full rounded-full transition-all" style={{
-              width: `${Math.min((quota.used / quota.limit) * 100, 100)}%`,
-              backgroundColor: quota.used / quota.limit > 0.8 ? '#EF4444' : quota.used / quota.limit > 0.5 ? '#F59E0B' : '#22C55E',
-            }} />
-          </div>
-          {quota.used + UPLOAD_COST > quota.limit && (
-            <span className="text-error font-bold">Cota esgotada! Aguarde até amanhã.</span>
-          )}
         </div>
         {/* Bulk Action Panel */}
         {bulkAction && (
@@ -442,18 +518,15 @@ export default function EditorPage() {
       ) : (
         <>
           <div className="flex-1 overflow-auto">
-            <div key={gridKey} className="min-w-[1400px]">
-              <div className="grid grid-cols-[48px_200px_1.5fr_2fr_1fr_1fr_1.2fr_100px] sticky top-0 z-30 bg-surface-container-high border-b border-border-subtle">
+            <div key={gridKey} className="min-w-[1100px]">
+              <div className="grid grid-cols-[48px_1.5fr_2.5fr_100px_100px] sticky top-0 z-30 bg-surface-container-high border-b border-border-subtle">
                 <div className="p-3 flex justify-center">
                   <input type="checkbox" className="rounded border-border-subtle bg-surface-dim text-primary focus:ring-primary"
                     checked={videos.length > 0 && selected.length === videos.length} onChange={selectAll} />
                 </div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Thumb &amp; Título</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Tags</div>
+                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Vídeo</div>
                 <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Descrição</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Categoria</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Status</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Agendado</div>
+                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider text-center">Status</div>
                 <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider text-center">Ações</div>
               </div>
 
@@ -462,71 +535,82 @@ export default function EditorPage() {
                   const isSelected = selected.includes(video.id!);
                   const progress = publishProgress[video.id!];
                   const isPublishing = publishing === video.id!;
-                  const thumbSrc = video.thumbnailUrl || thumbUrls[video.id!] || '';
+                  const thumbnailResolutions = ['maxresdefault', 'hqdefault', 'mqdefault', 'default'];
+                  const attempt = thumbErrors[video.id!] || 0;
+                  const thumbSrc = video.thumbnailUrl || thumbUrls[video.id!] || (video.youtubeId && attempt < thumbnailResolutions.length ? `https://img.youtube.com/vi/${video.youtubeId}/${thumbnailResolutions[attempt]}.jpg` : '');
                   const previewSrc = objectUrls[video.id!] || '';
                   return (
                     <div key={video.id}
                       data-video-id={video.id}
-                      className={`grid grid-cols-[48px_200px_1.5fr_2fr_1fr_1fr_1.2fr_100px] hover:bg-surface-container/50 transition-colors group ${isSelected ? 'bg-primary/5' : ''}`}
+                      className={`grid grid-cols-[48px_1.5fr_2.5fr_100px_100px] hover:bg-surface-container/50 transition-colors group ${isSelected ? 'bg-primary/5' : ''}`}
                     >
+                      {/* Col 1: Checkbox */}
                       <div className={`p-3 flex justify-center items-center border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
                         <input type="checkbox" className="rounded border-border-subtle bg-surface-dim text-primary focus:ring-primary"
                           checked={isSelected} onChange={() => toggleSelect(video.id!)} />
                       </div>
-                      <div className={`p-3 flex gap-3 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <div className="w-20 h-12 rounded bg-surface-container-highest flex items-center justify-center shrink-0 border border-border-subtle relative overflow-hidden group/thumb">
-                          {isPublishing ? (
-                            <div className="flex flex-col items-center gap-1">
-                              <span className="material-symbols-outlined text-primary animate-spin text-sm">sync</span>
-                              <div className="w-full h-1 bg-surface-dim rounded-full overflow-hidden">
-                                <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                              </div>
+
+                      {/* Col 2: Vídeo — sub-grid com thumb+title (row 1) e category+schedule (row 2) */}
+                      <div className={`p-2 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
+                        <div className="grid grid-rows-[1fr_1fr] gap-1 h-full">
+                          <div className="flex items-center gap-2 min-h-0">
+                            <div className="w-20 h-11 rounded shrink-0 bg-surface-container-highest relative overflow-hidden group/thumb border border-border-subtle">
+                              {isPublishing ? (
+                                <div className="flex flex-col items-center justify-center gap-1 w-full h-full">
+                                  <span className="material-symbols-outlined text-primary animate-spin text-sm">sync</span>
+                                  <div className="w-3/4 h-1 bg-surface-dim rounded-full overflow-hidden">
+                                    <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+                                  </div>
+                                </div>
+                              ) : thumbSrc ? (
+                                <img src={thumbSrc} alt={video.title} className="w-full h-full object-cover" onError={() => setThumbErrors(prev => ({ ...prev, [video.id!]: (prev[video.id!] || 0) + 1 }))} />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center">
+                                  <span className="material-symbols-outlined text-text-muted text-sm">movie</span>
+                                </div>
+                              )}
+                              {!isPublishing && (
+                                <button onClick={(e) => { e.stopPropagation(); handleThumbnailUpload(video.id!); }}
+                                  className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/50 transition-colors opacity-0 group-hover/thumb:opacity-100">
+                                  <span className="material-symbols-outlined text-white text-sm">{video.thumbnailUrl ? 'edit' : 'add_photo'}</span>
+                                </button>
+                              )}
                             </div>
-                          ) : thumbSrc ? (
-                            <img src={thumbSrc} alt={video.title} className="w-full h-full object-cover" />
-                          ) : (
-                            <span className="material-symbols-outlined text-text-muted">movie</span>
-                          )}
-                          {!isPublishing && (
-                            <button onClick={(e) => { e.stopPropagation(); handleThumbnailUpload(video.id!); }}
-                              className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/50 transition-colors opacity-0 group-hover/thumb:opacity-100">
-                              <span className="material-symbols-outlined text-white text-sm">{video.thumbnailUrl ? 'edit' : 'add_photo'}</span>
-                            </button>
-                          )}
+                            <input data-field="title" className="flex-1 bg-transparent border-none text-sm font-bold focus:ring-1 focus:ring-primary/30 rounded p-1 truncate"
+                              defaultValue={video.title} onChange={() => markModified(video.id!)} disabled={isPublishing} />
+                          </div>
+                          <div className="flex items-center gap-2 min-h-0">
+                            <select data-field="category" className="flex-1 bg-surface-dim border-border-subtle rounded text-xs py-1 focus:ring-primary"
+                              defaultValue={video.category || ''} onChange={() => markModified(video.id!)} disabled={isPublishing}>
+                              <option value="">Categoria</option>
+                              <option value="gaming">Games</option>
+                              <option value="technology">Tecnologia</option>
+                              <option value="entertainment">Entretenimento</option>
+                              <option value="education">Educação</option>
+                              <option value="music">Música</option>
+                            </select>
+                            <input data-field="scheduled" type="datetime-local" className="flex-1 bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1 font-mono"
+                              defaultValue={formatScheduled(video.scheduledAt)} onChange={() => markModified(video.id!)} disabled={isPublishing} />
+                          </div>
                         </div>
-                        <input data-field="title" className="flex-1 bg-transparent border-none text-sm font-bold focus:ring-1 focus:ring-primary/30 rounded p-1"
-                          defaultValue={video.title} onChange={() => markModified(video.id!)} disabled={isPublishing} />
                       </div>
-                      <div className={`p-3 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <input data-field="tags" className="w-full bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1"
-                          defaultValue={video.tags?.join(', ') || ''} onChange={() => markModified(video.id!)} placeholder="tag1, tag2, tag3" disabled={isPublishing} />
-                      </div>
-                      <div className={`p-3 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <input data-field="description" className="w-full bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1"
+
+                      {/* Col 3: Descrição textarea */}
+                      <div className={`p-2 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
+                        <textarea data-field="description" className="w-full h-full bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1 resize-none"
                           defaultValue={video.description} onChange={() => markModified(video.id!)} placeholder="Descrição do vídeo..." disabled={isPublishing} />
                       </div>
-                      <div className={`p-3 border-r border-border-subtle flex items-center ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <select data-field="category" className="w-full bg-surface-dim border-border-subtle rounded text-xs py-1 focus:ring-primary"
-                          defaultValue={video.category || ''} onChange={() => markModified(video.id!)} disabled={isPublishing}>
-                          <option value="">Sem categoria</option>
-                          <option value="gaming">Games</option>
-                          <option value="technology">Tecnologia</option>
-                          <option value="entertainment">Entretenimento</option>
-                          <option value="education">Educação</option>
-                          <option value="music">Música</option>
-                        </select>
-                      </div>
-                      <div className={`p-3 border-r border-border-subtle flex items-center ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
+
+                      {/* Col 4: Status */}
+                      <div className={`p-2 border-r border-border-subtle flex items-center justify-center ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
                         <span className={`px-2 py-1 text-[10px] font-bold rounded uppercase tracking-wider ${statusBadge(video.status)}`}>
                           {statusLabel[video.status] || video.status}
                         </span>
                       </div>
-                      <div className={`p-3 border-r border-border-subtle flex items-center ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <input data-field="scheduled" type="datetime-local" className="w-full bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1 font-mono"
-                          defaultValue={formatScheduled(video.scheduledAt)} onChange={() => markModified(video.id!)} disabled={isPublishing} />
-                      </div>
-                      <div className={`p-3 flex items-center justify-center gap-1 ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        {(previewSrc || video.youtubeUrl) && (
+
+                      {/* Col 5: Ações */}
+                      <div className={`p-2 flex items-center justify-center gap-1 ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
+                        {(previewSrc || video.youtubeId) && (
                           <button onClick={() => openPreview(video)}
                             className="text-text-muted hover:text-primary transition-colors" title="Assistir">
                             <span className="material-symbols-outlined text-lg">play_circle</span>
@@ -534,11 +618,11 @@ export default function EditorPage() {
                         )}
                         <button onClick={() => handlePublish(video)} disabled={isPublishing}
                           className="text-text-muted hover:text-success transition-colors"
-                          title={video.youtubeUrl ? 'Atualizar no YouTube' : 'Enviar para o YouTube'}>
-                          <span className="material-symbols-outlined text-lg">{video.youtubeUrl ? 'sync' : 'publish'}</span>
+                          title={(video.youtubeId || video.youtubeUrl) ? 'Atualizar no YouTube' : 'Enviar para o YouTube'}>
+                          <span className="material-symbols-outlined text-lg">{(video.youtubeId || video.youtubeUrl) ? 'sync' : 'publish'}</span>
                         </button>
                         {video.youtubeId && (
-                          <a href={video.youtubeUrl} target="_blank" rel="noopener noreferrer"
+                          <a href={video.youtubeUrl || `https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noopener noreferrer"
                             className="text-text-muted hover:text-primary transition-colors" title="Abrir no YouTube">
                             <span className="material-symbols-outlined text-lg">open_in_new</span>
                           </a>
@@ -577,6 +661,14 @@ export default function EditorPage() {
           </button>
         </div>
       )}
+
+      {/* Smart Schedule Dialog */}
+      <SmartScheduleDialog
+        open={showSmartDialog}
+        onClose={() => setShowSmartDialog(false)}
+        videos={videos.filter(v => selected.includes(v.id!))}
+        onConfirm={handleSmartSchedule}
+      />
 
       {/* Preview Modal */}
       {previewVideo && (

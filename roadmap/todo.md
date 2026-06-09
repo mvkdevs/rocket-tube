@@ -37,9 +37,9 @@
 ## Fase Atual: App Web Dashboard (Next.js)
 
 **Início:** 22/05/2026 - 12:12:47
-**Progresso:** 78% (7/9 tarefas)
+**Progresso:** 89% (16/18 tarefas)
 
-**Nota:** Upload, edição e agendamento funcionando localmente. YouTube publish depende do módulo Queue (adiado).
+**Nota:** Upload, edição e agendamento funcionando localmente. YouTube publish feito do frontend via API Key do usuário. Módulo Queue (BullMQ) adiado.
 
 ### Tasks
 | # | Tarefa | Status | Início | Término | Commit | Obs |
@@ -49,10 +49,27 @@
 | 2.3 | API client + pages (login, dashboard, api-keys, upload) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` | |
 | 2.4 | Design system CSS vars (Rocket Red, Blast Orange, Cosmic Purple) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` | |
 | 2.5 | Setup Wizard (tutorial + formulário API Key) | Pendente | — | — | — | |
-| 2.6 | Grade de Edição (tabela editável: título, descrição, tags) | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` | `/editor` + `PATCH /videos/batch` |
+| 2.6 | Grade de Edição (tabela editável: título, descrição, tags) | ✅ | 22/05/2026 - 13:40:00 | 06/06/2026 | `6e32653` + (uncommitted) | Redesenhada: 5 colunas, thumbnail, categoria inline |
 | 2.7 | Agendamento (regra "postar X a cada Y dias") | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` | ScheduleRule entity + CRUD + apply + timeline |
 | 2.8 | Upload multi-arquivo (drag & drop múltiplos) | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` | Fila com progresso, edição de título por arquivo |
 | 2.9 | Testes E2E com Playwright | Pendente | — | — | — | |
+
+### Tasks extras — Sessão 06/06/2026
+| # | Tarefa | Status | Início | Término | Obs |
+|---|--------|--------|--------|---------|-----|
+| 2.10 | Quota YouTube removida (código + UI) | ✅ | 06/06/2026 | 06/06/2026 | `QUOTA_LIMIT`, UI badges, settings removidos |
+| 2.11 | YouTube API error handling + retry | ✅ | 06/06/2026 | 06/06/2026 | `YouTubeError` class, retry 429/5xx |
+| 2.12 | Sidebar colapsável (desktop + mobile drawer) | ✅ | 06/06/2026 | 06/06/2026 | w-64/w-16 toggle, backdrop overlay |
+| 2.13 | Top bar responsivo (hamburger, recolhimento) | ✅ | 06/06/2026 | 06/06/2026 | Hamburger só mobile, search/button collapse |
+| 2.14 | Thumbnail fallback multi-resolução | ✅ | 06/06/2026 | 06/06/2026 | maxres→hq→mq→default com onError |
+| 2.15 | CATEGORY_IDS mapping | ✅ | 06/06/2026 | 06/06/2026 | gaming→20, technology→28, etc. |
+| 2.16 | publishAt + setThumbnail + thumbnail real pós-upload | ✅ | 06/06/2026 | 06/06/2026 | privacyStatus: 'private' c/ data futura |
+| 2.17 | Geração de thumbnail do primeiro frame | ✅ | 06/06/2026 | 06/06/2026 | generateVideoThumbnail() via video+canvas |
+
+### Tasks extras — Sessão 09/06/2026
+| # | Tarefa | Status | Início | Término | Obs |
+|---|--------|--------|--------|---------|-----|
+| 2.18 | Agendamento Inteligente em lote | ✅ | 09/06/2026 | 09/06/2026 | `generateSmartSlots()` + `SmartScheduleDialog` + botão no Editor |
 
 ---
 
@@ -62,7 +79,10 @@
 |---|------------|
 | 1.5 | Google OAuth: `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` em `code/api/.env`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` em `code/web/.env`. JS origins: `http://localhost:3000`. |
 | 1.6 | BYOK valida chave contra `https://www.googleapis.com/youtube/v3/channels`. Precisa de YouTube Data API v3 habilitada. |
-| 2.x | Upload, edição e agendamento são 100% locais (SQLite + disco). Nada é publicado no YouTube ainda — depende do módulo Queue (BullMQ) na Fase 4+. |
+| 2.x | Upload, edição e agendamento são 100% locais (IndexedDB). YouTube publish feito do frontend. |
+| 2.10 | YouTube API `categoryId` precisa ser string numérica (`"20"`), não label. |
+| 2.11 | `publishAt` exige `privacyStatus: 'private'` e data futura. |
+| 2.12 | Sidebar usa estado `expanded` com CSS diferente por breakpoint. |
 
 ---
 
@@ -77,4 +97,4 @@
 
 ---
 
-*Última atualização: 22/05/2026 - 13:50:00*
+*Última atualização: 09/06/2026*
