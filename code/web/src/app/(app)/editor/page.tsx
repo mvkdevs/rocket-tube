@@ -682,13 +682,28 @@ export default function EditorPage() {
             </div>
             <div className="p-4">
               {previewVideo.youtubeId ? (
-                <div className="aspect-video rounded-lg overflow-hidden bg-black">
-                  <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${previewVideo.youtubeId}`}
-                    className="w-full h-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
+                <div className="space-y-3">
+                  <div className="aspect-video rounded-lg overflow-hidden bg-black">
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${previewVideo.youtubeId}`}
+                      className="w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                  {previewVideo.status !== 'public' && (
+                    <div className="flex items-center gap-3 p-3 rounded-lg text-sm"
+                      style={{ backgroundColor: 'rgba(245,158,11,0.1)', borderColor: 'rgba(245,158,11,0.3)', color: '#F59E0B', border: '1px solid' }}>
+                      <span className="material-symbols-outlined text-sm">visibility_off</span>
+                      <span className="flex-1">Este vídeo está privado no YouTube até a data agendada.</span>
+                      <a href={previewVideo.youtubeUrl || `https://www.youtube.com/watch?v=${previewVideo.youtubeId}`}
+                        target="_blank" rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded font-bold bg-primary text-on-primary hover:bg-rocket-red-hover transition-all text-xs shrink-0">
+                        <span className="material-symbols-outlined text-sm">open_in_new</span>
+                        Assistir no YouTube
+                      </a>
+                    </div>
+                  )}
                 </div>
               ) : objectUrls[previewVideo.id!] ? (
                 <video
