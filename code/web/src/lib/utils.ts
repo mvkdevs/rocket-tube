@@ -65,7 +65,7 @@ export function generateSmartSlots(
     currentDay.setDate(currentDay.getDate() + 1);
   }
 
-  const indices = inOrder && !randomize
+  const indices = inOrder
     ? Array.from({ length: videoCount }, (_, i) => i)
     : shuffleArray(Array.from({ length: videoCount }, (_, i) => i));
   slots.forEach((slot, i) => { slot.videoIndex = indices[i]; });
