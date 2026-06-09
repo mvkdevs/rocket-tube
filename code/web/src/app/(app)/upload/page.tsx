@@ -4,7 +4,6 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { youtube } from '@/lib/youtube';
 
 interface FileEntry {
   id: string;
@@ -59,30 +58,15 @@ export default function UploadPage() {
       setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: 'uploading', progress: 0, errorMsg: '' } : f));
 
       try {
-        const dbId = await db.videos.add({
+        await db.videos.add({
           title: entry.title,
           description: '',
           tags: [],
+          file: entry.file,
           fileName: entry.file.name,
           fileSize: entry.file.size,
           status: 'draft',
           createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-
-        setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, progress: 10 } : f));
-
-        const result = await youtube.uploadVideo(
-          entry.file,
-          { title: entry.title, description: '', tags: [], privacyStatus: 'private' },
-          (progress) => {
-            setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, progress: 10 + Math.round(progress * 0.85) } : f));
-          },
-        );
-
-        await db.videos.update(dbId, {
-          youtubeId: result.id,
-          status: 'ready',
           updatedAt: new Date(),
         });
 
@@ -211,12 +195,12 @@ export default function UploadPage() {
                   {uploading ? (
                     <span className="flex items-center justify-center gap-2">
                       <span className="material-symbols-outlined animate-spin text-lg">sync</span>
-                      Enviando... {files.filter(f => f.status === 'done').length}/{files.filter(f => f.status !== 'done').length}
+                      Salvando... {files.filter(f => f.status === 'done').length}/{files.filter(f => f.status !== 'done').length}
                     </span>
                   ) : (
                     <span className="flex items-center justify-center gap-2">
                       <span className="material-symbols-outlined text-lg">cloud_upload</span>
-                      Enviar {files.length} arquivo(s) para o YouTube
+                      Salvar {files.length} arquivo(s) localmente
                     </span>
                   )}
                 </button>

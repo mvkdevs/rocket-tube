@@ -681,7 +681,15 @@ export default function EditorPage() {
               </button>
             </div>
             <div className="p-4">
-              {previewVideo.youtubeId && previewVideo.status === 'public' ? (
+              {objectUrls[previewVideo.id!] ? (
+                <video
+                  key={objectUrls[previewVideo.id!]}
+                  controls
+                  className="w-full aspect-video rounded-lg bg-black"
+                >
+                  <source src={objectUrls[previewVideo.id!]} />
+                </video>
+              ) : previewVideo.youtubeId && previewVideo.status === 'public' ? (
                 <div className="aspect-video rounded-lg overflow-hidden bg-black">
                   <iframe
                     src={`https://www.youtube-nocookie.com/embed/${previewVideo.youtubeId}`}
@@ -695,24 +703,16 @@ export default function EditorPage() {
                   onClick={() => window.open(previewVideo.youtubeUrl || `https://www.youtube.com/watch?v=${previewVideo.youtubeId}`, '_blank')}>
                   {previewVideo.thumbnailUrl ? (
                     <img src={previewVideo.thumbnailUrl} alt="" className="w-full h-full object-cover" />
-                  ) : previewVideo.youtubeId ? (
+                  ) : (
                     <img src={`https://img.youtube.com/vi/${previewVideo.youtubeId}/mqdefault.jpg`} alt=""
                       className="w-full h-full object-cover" />
-                  ) : null}
+                  )}
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40 group-hover:bg-black/50 transition-colors">
                     <span className="material-symbols-outlined text-6xl text-white drop-shadow-lg">play_circle</span>
                     <span className="text-sm text-white font-bold drop-shadow">Assistir no YouTube</span>
                     <span className="text-[11px] text-white/70">você está logado</span>
                   </div>
                 </div>
-              ) : objectUrls[previewVideo.id!] ? (
-                <video
-                  key={objectUrls[previewVideo.id!]}
-                  controls
-                  className="w-full aspect-video rounded-lg bg-black"
-                >
-                  <source src={objectUrls[previewVideo.id!]} />
-                </video>
               ) : previewVideo.youtubeUrl ? (
                 <div className="aspect-video rounded-lg bg-surface-container-highest flex flex-col items-center justify-center gap-3">
                   <span className="material-symbols-outlined text-5xl text-text-muted">play_circle</span>
