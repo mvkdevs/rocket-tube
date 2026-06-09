@@ -12,8 +12,6 @@ export default function SettingsPage() {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [apiKey, setApiKey] = useState('••••••••••••••••••••••••••••');
-  const [quotaUsed, setQuotaUsed] = useState(0);
-  const [quotaLimit, setQuotaLimit] = useState(10000);
   const [autoPublish, setAutoPublish] = useState(true);
   const [aiSuggestions, setAiSuggestions] = useState(true);
   const [defaultVisibility, setDefaultVisibility] = useState('unlisted');
@@ -37,8 +35,6 @@ export default function SettingsPage() {
     db.apiKeys.toArray().then(keys => {
       if (keys.length > 0) {
         setApiKey(keys[0].key);
-        setQuotaUsed(keys[0].quotaUsed);
-        setQuotaLimit(keys[0].quotaLimit);
       }
     });
   }, [user, mounted]);
@@ -139,16 +135,6 @@ export default function SettingsPage() {
                   <span className="material-symbols-outlined text-lg">edit</span>
                 </button>
               </div>
-            </div>
-            <div className="p-4 rounded-lg bg-surface-container-low border-l-4 border-primary">
-              <div className="flex justify-between items-end mb-2">
-                <p className="text-sm font-bold">Uso da Cota da API</p>
-                <p className="text-xs font-mono">{quotaUsed.toLocaleString()} / {quotaLimit.toLocaleString()} pts</p>
-              </div>
-              <div className="w-full bg-surface-dim h-2 rounded-full overflow-hidden">
-                <div className="bg-primary h-full" style={{ width: `${Math.min((quotaUsed / quotaLimit) * 100, 100)}%` }} />
-              </div>
-              <p className="mt-2 text-xs text-text-muted italic">Reinicia em 4 horas</p>
             </div>
           </div>
           <div className="mt-6">

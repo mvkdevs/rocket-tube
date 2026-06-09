@@ -21,44 +21,13 @@ export function hasToken(): boolean {
   return !!getToken();
 }
 
-const QUOTA_LIMIT = 10000;
-const RESET_KEY = 'rocket-tube-quota-reset';
-
-let quotaUsed = 0;
-let quotaLoaded = false;
-
-async function loadQuota() {
-  if (quotaLoaded) return;
-  const today = new Date().toISOString().split('T')[0];
-  const stored = localStorage.getItem(RESET_KEY);
-  if (stored !== today) {
-    quotaUsed = 0;
-    localStorage.setItem(RESET_KEY, today);
-    await db.apiKeys.where('name').equals('__quota__').delete();
-  } else {
-    const keys = await db.apiKeys.where('name').equals('__quota__').toArray();
-    if (keys.length > 0) quotaUsed = keys[0].quotaUsed;
+class YouTubeError extends Error {
+  code: string;
+  constructor(message: string, code: string) {
+    super(message);
+    this.name = 'YouTubeError';
+    this.code = code;
   }
-  quotaLoaded = true;
-}
-
-async function saveQuota() {
-  const today = new Date().toISOString().split('T')[0];
-  localStorage.setItem(RESET_KEY, today);
-  const existing = await db.apiKeys.where('name').equals('__quota__').toArray();
-  if (existing.length > 0) {
-    await db.apiKeys.update(existing[0].id!, { quotaUsed, quotaLimit: QUOTA_LIMIT });
-  } else {
-    await db.apiKeys.add({ name: '__quota__', key: '', quotaUsed, quotaLimit: QUOTA_LIMIT, createdAt: new Date() });
-  }
-}
-
-function costForPath(path: string): number {
-  if (path.includes('/channels')) return 1;
-  if (path.includes('/search')) return 100;
-  if (path.includes('/videos') && path.includes('upload')) return 1600;
-  if (path.includes('/videos')) return 1;
-  return 10;
 }
 
 const CACHE_TTL = {
@@ -88,55 +57,112 @@ async function withCache<T>(key: string, ttl: number, fetchFn: () => Promise<T>,
 
 async function analyticsFetch<T>(path: string): Promise<T> {
   const token = getToken();
-  if (!token) throw new Error('Token do YouTube não encontrado.');
+  if (!token) throw new YouTubeError('Token do YouTube não encontrado.', 'NO_TOKEN');
 
-  const res = await fetch(`https://youtubeanalytics.googleapis.com${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(`https://youtubeanalytics.googleapis.com${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-  if (res.status === 401) {
-    clearGoogleToken();
-    throw new Error('Token expirou.');
-  }
-  if (res.status === 403 || res.status === 404) {
-    throw new Error('Analytics API não disponível. Ative a YouTube Analytics API no Google Cloud Console.');
-  }
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(body || `Erro Analytics API: ${res.status}`);
+      if (res.status === 401) {
+        clearGoogleToken();
+        throw new YouTubeError('Sessão expirada. Faça login novamente.', 'TOKEN_EXPIRED');
+      }
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        const apiError = body?.error;
+        const message = apiError?.message || `Erro Analytics API: ${res.status}`;
+        const reason = apiError?.errors?.[0]?.reason;
+
+        if (res.status === 403) {
+          throw new YouTubeError('YouTube Analytics API não disponível. Ative a API no Google Cloud Console.', 'ANALYTICS_DISABLED');
+        }
+        if (res.status === 429) {
+          if (attempt < 2) {
+            await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+            continue;
+          }
+          throw new YouTubeError('Muitas requisições à YouTube Analytics API. Aguarde e tente novamente.', 'RATE_LIMIT');
+        }
+        if (res.status >= 500) {
+          if (attempt < 2) {
+            await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+            continue;
+          }
+          throw new YouTubeError(`Analytics API retornou erro interno (${res.status}). Tente novamente mais tarde.`, 'SERVER_ERROR');
+        }
+
+        throw new YouTubeError(message, reason || 'ANALYTICS_ERROR');
+      }
+
+      return res.json();
+    } catch (err) {
+      if (err instanceof YouTubeError && err.code !== 'RATE_LIMIT' && err.code !== 'SERVER_ERROR') throw err;
+      if (attempt === 2) throw err;
+      await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+    }
   }
 
-  return res.json();
+  throw new YouTubeError('Erro desconhecido ao conectar com YouTube Analytics API', 'UNKNOWN');
 }
 
 async function youtubeFetch<T>(path: string, options?: RequestInit): Promise<T> {
-  await loadQuota();
   const token = getToken();
-  if (!token) throw new Error('Token do YouTube não encontrado. Faça login novamente.');
+  if (!token) throw new YouTubeError('Token do YouTube não encontrado. Faça login novamente.', 'NO_TOKEN');
 
-  const cost = costForPath(path);
-  const res = await fetch(`https://www.googleapis.com${path}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...options?.headers,
-    },
-  });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(`https://www.googleapis.com${path}`, {
+        ...options,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...options?.headers,
+        },
+      });
 
-  if (res.status === 401) {
-    clearGoogleToken();
-    throw new Error('Token do YouTube expirou. Faça login novamente.');
+      if (res.status === 401) {
+        clearGoogleToken();
+        throw new YouTubeError('Sessão expirada. Faça login novamente.', 'TOKEN_EXPIRED');
+      }
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        const apiError = body?.error;
+        const message = apiError?.message || `Erro YouTube API: ${res.status}`;
+        const reason = apiError?.errors?.[0]?.reason;
+
+        if (res.status === 403 && reason === 'quotaExceeded') {
+          throw new YouTubeError('Cota da API YouTube excedida. Aguarde o reset ou aumente seu limite no Google Cloud Console.', 'QUOTA_EXCEEDED');
+        }
+        if (res.status === 429) {
+          if (attempt < 2) {
+            await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+            continue;
+          }
+          throw new YouTubeError('Muitas requisições à API YouTube. Aguarde alguns instantes e tente novamente.', 'RATE_LIMIT');
+        }
+        if (res.status >= 500) {
+          if (attempt < 2) {
+            await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+            continue;
+          }
+          throw new YouTubeError(`YouTube API retornou erro interno (${res.status}). Tente novamente mais tarde.`, 'SERVER_ERROR');
+        }
+
+        throw new YouTubeError(message, reason || 'API_ERROR');
+      }
+
+      return res.json();
+    } catch (err) {
+      if (err instanceof YouTubeError && err.code !== 'RATE_LIMIT' && err.code !== 'SERVER_ERROR') throw err;
+      if (attempt === 2) throw err;
+      await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+    }
   }
 
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(body || `Erro YouTube API: ${res.status}`);
-  }
-
-  quotaUsed += cost;
-  await saveQuota();
-
-  return res.json();
+  throw new YouTubeError('Erro desconhecido ao conectar com YouTube API', 'UNKNOWN');
 }
 
 export interface YouTubeChannelStats {
@@ -167,11 +193,6 @@ export interface YouTubeVideo {
 }
 
 export const youtube = {
-  async getQuota(): Promise<{ used: number; limit: number; resetDate: string }> {
-    await loadQuota();
-    return { used: quotaUsed, limit: QUOTA_LIMIT, resetDate: localStorage.getItem(RESET_KEY) || new Date().toISOString().split('T')[0] };
-  },
-
   async getChannelStats(force?: boolean): Promise<YouTubeChannelStats> {
     return withCache('channelStats', CACHE_TTL.channelStats, async () => {
       const data = await youtubeFetch<{ items: Array<{ statistics: YouTubeChannelStats }> }>(
@@ -203,17 +224,20 @@ export const youtube = {
 
   async uploadVideo(
     file: File,
-    metadata: { title: string; description: string; tags: string[]; privacyStatus: string; publishAt?: string },
+    metadata: { title: string; description: string; tags: string[]; privacyStatus: string; publishAt?: string; categoryId?: string },
     onProgress?: (progress: number) => void,
   ): Promise<{ id: string }> {
-    await loadQuota();
     const token = getToken();
-    if (!token) throw new Error('Token do YouTube não encontrado');
+    if (!token) throw new YouTubeError('Token do YouTube não encontrado', 'NO_TOKEN');
 
     const metadataBody: Record<string, unknown> = {
       snippet: { title: metadata.title, description: metadata.description, tags: metadata.tags },
       status: { privacyStatus: metadata.privacyStatus },
     };
+
+    if (metadata.categoryId) {
+      (metadataBody.snippet as Record<string, unknown>).categoryId = metadata.categoryId;
+    }
 
     if (metadata.publishAt) {
       (metadataBody.status as Record<string, unknown>).publishAt = metadata.publishAt;
@@ -235,30 +259,31 @@ export const youtube = {
         }
       };
 
-      xhr.onload = async () => {
+      xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) {
-          quotaUsed += 1600;
-          await saveQuota();
           resolve(JSON.parse(xhr.responseText));
         } else {
           if (xhr.status === 401) clearGoogleToken();
           try {
             const err = JSON.parse(xhr.responseText);
-            reject(new Error(err.error?.message || 'Falha no upload'));
+            const apiError = err.error;
+            const message = apiError?.message || 'Falha no upload';
+            const reason = apiError?.errors?.[0]?.reason;
+            reject(new YouTubeError(message, reason || 'UPLOAD_ERROR'));
           } catch {
-            reject(new Error(`Falha no upload: ${xhr.status}`));
+            reject(new YouTubeError(`Falha no upload: ${xhr.status}`, 'UPLOAD_ERROR'));
           }
         }
       };
 
-      xhr.onerror = () => reject(new Error('Erro de rede no upload'));
+      xhr.onerror = () => reject(new YouTubeError('Erro de rede no upload', 'NETWORK_ERROR'));
       xhr.send(form);
     });
   },
 
   async updateVideo(
     videoId: string,
-    metadata: { title: string; description: string; tags: string[]; category?: string },
+    metadata: { title: string; description: string; tags: string[]; category?: string; publishAt?: string },
   ): Promise<void> {
     const body: Record<string, unknown> = {
       id: videoId,
@@ -267,10 +292,44 @@ export const youtube = {
     if (metadata.category) {
       (body.snippet as Record<string, unknown>).categoryId = metadata.category;
     }
-    await youtubeFetch('/youtube/v3/videos?part=snippet', {
+    if (metadata.publishAt) {
+      (body as Record<string, unknown>).status = { privacyStatus: 'private', publishAt: metadata.publishAt };
+    }
+    await youtubeFetch('/youtube/v3/videos?part=snippet,status', {
       method: 'PUT',
       body: JSON.stringify(body),
       headers: { 'Content-Type': 'application/json' },
+    });
+  },
+
+  async setThumbnail(videoId: string, file: File): Promise<void> {
+    const token = getToken();
+    if (!token) throw new YouTubeError('Token do YouTube não encontrado', 'NO_TOKEN');
+
+    const form = new FormData();
+    form.append('file', file);
+
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${videoId}`);
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve();
+        } else {
+          if (xhr.status === 401) clearGoogleToken();
+          try {
+            const err = JSON.parse(xhr.responseText);
+            reject(new YouTubeError(err.error?.message || 'Falha na thumbnail', 'THUMBNAIL_ERROR'));
+          } catch {
+            reject(new YouTubeError(`Falha na thumbnail: ${xhr.status}`, 'THUMBNAIL_ERROR'));
+          }
+        }
+      };
+
+      xhr.onerror = () => reject(new YouTubeError('Erro de rede na thumbnail', 'NETWORK_ERROR'));
+      xhr.send(form);
     });
   },
 

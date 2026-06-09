@@ -1,17 +1,29 @@
-# RocketTube — Sessão 2026-05-25
+# RocketTube — Sessão 2026-06-06
 
 ## Resumo do dia
-- **Cache de API no IndexedDB**: nova tabela `cache` no Dexie com `&key` único
-- **`withCache()`**: wrapper genérico com TTL — busca no cache antes de chamar a YouTube API; upsert automático no IndexedDB via `db.cache.put()`
-- **TTLs**: `channelStats`/`videoList` = 5 min, `dailyViews`/`subGrowth` = 30 min, `videoRetention` = 1 h
-- **Parâmetro `force`**: todos os métodos que consomem cota (`getChannelStats`, `listVideos`, `getDailyViews`, `getSubscriberGrowth`, `getVideoRetention`) aceitam `force?: boolean` — se `true`, pula o cache
-- **Dashboard**: `load(force?)` propaga `force` para todas as chamadas; botão "Recarregar" chama `load(true)`
-- **Economia esperada**: de ~102 unidades/refresh para **0** (enquanto cache válido). Refresh a cada 1 minuto na prática faz 1 chamada real a cada 5 min = redução de ~80%
+- **Cota YouTube removida**: eliminado `QUOTA_LIMIT`, `quotaUsed`, `loadQuota`, `saveQuota`, `costForPath`, `getQuota` de `youtube.ts`; removido UI de cota do editor, settings, header e top-bar
+- **Error handling YouTube API**: `YouTubeError` class com `code`; retry com exponential backoff (429, 5xx)
+- **Grade de Edição redesenhada**: de 8 para 5 colunas com sub-grid (thumb/título, categoria/agendamento), textarea para descrição
+- **Sidebar colapsável**: desktop `w-64` ↔ `w-16` com botão toggle; mobile drawer overlay com backdrop
+- **Top bar responsivo**: hamburger menu só mobile, search e "Nova Missão" recolhem em tela pequena
+- **Layout**: migrado para `'use client'` com estado `expanded` + margem dinâmica (`md:ml-64` / `md:ml-16`)
+- **Miniatura de vídeo**: `generateVideoThumbnail()` captura primeiro frame via `<video>` + `<canvas>`
+- **Fallback de thumbnail**: cadeia `maxresdefault` → `hqdefault` → `mqdefault` → `default` com `onError`
+- **CATEGORY_IDS**: mapeamento (gaming→20, technology→28, entertainment→24, education→27, music→10) aplicado em upload e update
+- **publishAt**: suporte em `updateVideo()` exige `privacyStatus: 'private'`; só envia se data futura
+- **setThumbnail()**: novo método em `youtube.ts` para upload de thumbnail customizada
+- **Thumbnail real após upload**: busca URL real via `youtube.getVideoStats()` em vez de montar manualmente
+- **Dev server**: exposto na rede com `--hostname 0.0.0.0` e `allowedDevOrigins` dinâmico
+- **Bug fixes**: hydration error no SideNav; `ConstraintError` no cache + status uploading inválido; link "Abrir no YouTube" corrigido; `handlePublish` agora checa `youtubeId`
 
 ## Commits
-- `feat: cache das chamadas YouTube API no IndexedDB com TTL e parametro force para refresh manual`
+- `8f293b5` fix: expoe dev server na rede com --hostname 0.0.0.0
+- `4a4c18a` fix: permite origens externas no dev com allowedDevOrigins
+- `fac56e1` fix: permite IPv4 externos no dev via allowedDevOrigins dinamico
+- `34ae498` fix: corrige ConstraintError no cache + status uploading invalido
+- `012100d` fix: hydration error no nome do usuario no SideNav
 
 ## Pendências
-- YouTube Analytics API precisa ser ativada manualmente no Google Cloud Console
-- Refresh token quando access token expirar
-- Limpar arquivos legados do NestJS (decidido manter para futuro backend multiclient)
+- Setup Wizard (task 2.5)
+- Testes E2E com Playwright (task 2.9)
+- Módulo Queue (BullMQ) para publish real no YouTube permanece adiado

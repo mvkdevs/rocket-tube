@@ -48,12 +48,6 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-xs text-text-muted">
-            <span className="font-mono">Quota: 85%</span>
-            <div className="w-20 h-1 bg-surface-dim rounded-full overflow-hidden">
-              <div className="h-full bg-success rounded-full" style={{ width: '85%' }} />
-            </div>
-          </div>
           <button className="p-1.5 hover:bg-surface-container-highest rounded-full transition-colors relative">
             <span className="material-symbols-outlined text-on-surface-variant">notifications</span>
             <span className="absolute top-1 right-1.5 w-2 h-2 bg-primary-container rounded-full" />
