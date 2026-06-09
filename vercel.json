@@ -1,0 +1,6 @@
+{
+  "framework": "nextjs",
+  "rootDirectory": "code/web",
+  "installCommand": "pnpm install",
+  "buildCommand": "pnpm turbo build --filter=@rocket-tube/web"
+}
