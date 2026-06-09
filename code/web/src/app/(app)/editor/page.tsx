@@ -681,29 +681,29 @@ export default function EditorPage() {
               </button>
             </div>
             <div className="p-4">
-              {previewVideo.youtubeId ? (
-                <div className="space-y-3">
-                  <div className="aspect-video rounded-lg overflow-hidden bg-black">
-                    <iframe
-                      src={`https://www.youtube-nocookie.com/embed/${previewVideo.youtubeId}`}
-                      className="w-full h-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
+              {previewVideo.youtubeId && previewVideo.status === 'public' ? (
+                <div className="aspect-video rounded-lg overflow-hidden bg-black">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${previewVideo.youtubeId}`}
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              ) : previewVideo.youtubeId ? (
+                <div className="aspect-video rounded-lg overflow-hidden bg-surface-container-highest relative group cursor-pointer"
+                  onClick={() => window.open(previewVideo.youtubeUrl || `https://www.youtube.com/watch?v=${previewVideo.youtubeId}`, '_blank')}>
+                  {previewVideo.thumbnailUrl ? (
+                    <img src={previewVideo.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+                  ) : previewVideo.youtubeId ? (
+                    <img src={`https://img.youtube.com/vi/${previewVideo.youtubeId}/mqdefault.jpg`} alt=""
+                      className="w-full h-full object-cover" />
+                  ) : null}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40 group-hover:bg-black/50 transition-colors">
+                    <span className="material-symbols-outlined text-6xl text-white drop-shadow-lg">play_circle</span>
+                    <span className="text-sm text-white font-bold drop-shadow">Assistir no YouTube</span>
+                    <span className="text-[11px] text-white/70">você está logado</span>
                   </div>
-                  {previewVideo.status !== 'public' && (
-                    <div className="flex items-center gap-3 p-3 rounded-lg text-sm"
-                      style={{ backgroundColor: 'rgba(245,158,11,0.1)', borderColor: 'rgba(245,158,11,0.3)', color: '#F59E0B', border: '1px solid' }}>
-                      <span className="material-symbols-outlined text-sm">visibility_off</span>
-                      <span className="flex-1">Este vídeo está privado no YouTube até a data agendada.</span>
-                      <a href={previewVideo.youtubeUrl || `https://www.youtube.com/watch?v=${previewVideo.youtubeId}`}
-                        target="_blank" rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded font-bold bg-primary text-on-primary hover:bg-rocket-red-hover transition-all text-xs shrink-0">
-                        <span className="material-symbols-outlined text-sm">open_in_new</span>
-                        Assistir no YouTube
-                      </a>
-                    </div>
-                  )}
                 </div>
               ) : objectUrls[previewVideo.id!] ? (
                 <video
