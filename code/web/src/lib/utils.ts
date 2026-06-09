@@ -23,7 +23,6 @@ export function generateSmartSlots(
   const startMinutes = startH * 60 + startM;
   const endMinutes = endH * 60 + endM;
   const availableMinutes = endMinutes - startMinutes;
-  const interval = Math.floor(availableMinutes / maxPerDay);
 
   const today = new Date();
   let currentDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -35,12 +34,11 @@ export function generateSmartSlots(
 
   while (remaining > 0) {
     const countToday = Math.min(remaining, maxPerDay);
+    const step = countToday > 1 ? availableMinutes / (countToday - 1) : 0;
     for (let i = 0; i < countToday; i++) {
       const slotDate = new Date(currentDay);
-      slotDate.setHours(startH, startM + i * interval, 0, 0);
-      if (slotDate.getHours() * 60 + slotDate.getMinutes() > endMinutes) {
-        slotDate.setHours(endH, endM, 0, 0);
-      }
+      const offset = Math.round(i * step);
+      slotDate.setHours(startH, startM + offset, 0, 0);
       const d = slotDate;
       const label = `${dayNames[d.getDay()]}, ${d.toLocaleDateString('pt-BR')} — ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
       slots.push({ date: slotDate, label, videoIndex: 0 });

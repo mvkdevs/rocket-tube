@@ -16,11 +16,13 @@ export function SmartScheduleDialog({ open, onClose, videos, onConfirm }: Props)
   const [startTime, setStartTime] = useState('08:00');
   const [endTime, setEndTime] = useState('18:00');
   const [inOrder, setInOrder] = useState(true);
+  const [randKey, setRandKey] = useState(0);
 
   const preview = useMemo(() => {
     if (!videos.length) return [];
     return generateSmartSlots(videos.length, maxPerDay, startTime, endTime, inOrder);
-  }, [videos.length, maxPerDay, startTime, endTime, inOrder]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videos.length, maxPerDay, startTime, endTime, inOrder, randKey]);
 
   const daysCount = new Set(preview.map(s => s.date.toDateString())).size;
 
@@ -67,9 +69,16 @@ export function SmartScheduleDialog({ open, onClose, videos, onConfirm }: Props)
           <div className="border-t border-border-subtle pt-4">
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-sm font-bold">Preview</h4>
-              <span className="text-xs text-text-muted">
-                {videos.length} vídeo(s) · {daysCount} dia(s)
-              </span>
+              <div className="flex items-center gap-3">
+                <button onClick={() => setRandKey(k => k + 1)}
+                  className="flex items-center gap-1.5 text-xs text-text-muted hover:text-primary transition-colors">
+                  <span className="material-symbols-outlined text-sm">shuffle</span>
+                  Randomizar
+                </button>
+                <span className="text-xs text-text-muted">
+                  {videos.length} vídeo(s) · {daysCount} dia(s)
+                </span>
+              </div>
             </div>
             <div className="max-h-64 overflow-y-auto border border-border-subtle rounded-lg">
               <table className="w-full text-sm">
