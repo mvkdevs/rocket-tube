@@ -16,13 +16,14 @@ export function SmartScheduleDialog({ open, onClose, videos, onConfirm }: Props)
   const [startTime, setStartTime] = useState('08:00');
   const [endTime, setEndTime] = useState('18:00');
   const [inOrder, setInOrder] = useState(true);
+  const [randomize, setRandomize] = useState(false);
   const [randKey, setRandKey] = useState(0);
 
   const preview = useMemo(() => {
     if (!videos.length) return [];
-    return generateSmartSlots(videos.length, maxPerDay, startTime, endTime, inOrder);
+    return generateSmartSlots(videos.length, maxPerDay, startTime, endTime, inOrder, randomize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [videos.length, maxPerDay, startTime, endTime, inOrder, randKey]);
+  }, [videos.length, maxPerDay, startTime, endTime, inOrder, randomize, randKey]);
 
   const daysCount = new Set(preview.map(s => s.date.toDateString())).size;
 
@@ -70,8 +71,8 @@ export function SmartScheduleDialog({ open, onClose, videos, onConfirm }: Props)
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-sm font-bold">Preview</h4>
               <div className="flex items-center gap-3">
-                <button onClick={() => setRandKey(k => k + 1)}
-                  className="flex items-center gap-1.5 text-xs text-text-muted hover:text-primary transition-colors">
+                <button onClick={() => { setRandomize(true); setRandKey(k => k + 1); }}
+                  className={`flex items-center gap-1.5 text-xs transition-colors ${randomize ? 'text-primary' : 'text-text-muted hover:text-primary'}`}>
                   <span className="material-symbols-outlined text-sm">shuffle</span>
                   Randomizar
                 </button>
