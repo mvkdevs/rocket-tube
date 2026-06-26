@@ -8,11 +8,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [expanded, setExpanded] = useState(true);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen relative overflow-x-hidden">
       <SideNav expanded={expanded} onToggle={() => setExpanded(!expanded)} />
-      <div className={`min-h-screen flex flex-col transition-all duration-300 ml-0 ${expanded ? 'md:ml-64' : 'md:ml-16'}`}>
+      <div className={`min-h-screen flex flex-col transition-all duration-300 ml-0 ${expanded ? 'md:ml-64' : 'md:ml-20'}`}>
         <TopBar onToggleSidebar={() => setExpanded(!expanded)} />
-        <main className="flex-1">
+        <main className="flex-1 relative z-10 p-6 md:p-8">
           {children}
         </main>
       </div>

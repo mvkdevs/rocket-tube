@@ -9,10 +9,10 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Data** | 06/06/2026 |
+| **Data** | 17/06/2026 |
 | **Agente** | OpenCode |
-| **Foco** | Fase 2 — 88% concluída (editor + sidebar + YouTube API refinements) |
-| **Próximo passo** | Porta 3000 livre; aguardando comando para iniciar dev server |
+| **Foco** | Planejamento de deploy Vercel |
+| **Próximo passo** | Publicar web app na Vercel (Next.js) |
 
 ---
 
@@ -40,13 +40,19 @@
 
 ## Uncommitted Changes (sessão atual)
 
-- `code/web/src/lib/youtube.ts` — cota removida, error handling c/ retry, setThumbnail(), publishAt, CATEGORY_IDS
-- `code/web/src/app/(app)/editor/page.tsx` — grade 5 colunas, geração de thumbnail, fallback multi-resolução
-- `code/web/src/app/(app)/layout.tsx` — `'use client'` com estado expanded, margem dinâmica
-- `code/web/src/components/side-nav.tsx` — sidebar colapsável (desktop w-64/w-16, mobile drawer)
-- `code/web/src/components/top-bar.tsx` — hamburger só mobile, search/button recolhem
-- `code/web/src/components/header.tsx` — badge de cota removido
-- `code/web/src/app/(app)/settings/page.tsx` — UI de cota removida
+### Agora (17/06)
+- `code/web/src/lib/schedule.ts` (novo) — módulo de schedule refatorado
+- `code/web/src/app/api/api-keys/` (novo) — API route server-side para validar chaves
+- `code/web/src/lib/api.ts` **deletado** — substituído pelo schedule.ts
+- `code/web/src/app/(app)/schedule/page.tsx` — refatorado para usar novo schedule.ts
+- `code/web/src/app/(app)/editor/page.tsx` — modificado
+- `code/web/src/app/(app)/api-keys/page.tsx` — modificado
+- `code/web/src/lib/youtube.ts` — modificado
+- `code/web/vercel.json` (novo) — config Vercel para o web
+- `.vercelignore` (novo) — raiz
+- `vercel.json` (raiz) — modificado
+- `code/web/package-lock.json` — atualizado
+- `pnpm-lock.yaml` — atualizado
 
 ---
 
@@ -103,6 +109,21 @@ Paleta migrada para Material Design 3 dark mode:
 - YouTube API `categoryId` precisa ser string numérica (`"20"`), não label
 - `publishAt` exige `privacyStatus: 'private'` e data futura
 
+## Deploy Vercel — Planejado (17/06)
+
+### Pendências para publicar
+1. 🚨 **Remover `code/web/.env` do git** — contém `GOOGLE_CLIENT_SECRET` e está trackeado
+2. Commitar mudanças pendentes (schedule.ts, api-keys route, etc.)
+3. Configurar variáveis de ambiente no dashboard da Vercel
+4. Adicionar domínio Vercel nos redirect URIs do Google Cloud Console
+5. Push pro GitHub + conectar na Vercel
+
+### Config atual
+- `vercel.json` raiz: `rootDirectory: "code/web"`, `installCommand: "pnpm install --filter @rocket-tube/web"`
+- `.vercelignore` ignora `packages/`, `code/api/` — OK (web não depende de workspace packages)
+- Web app é standalone (dados no IndexedDB, YouTube API direto do browser)
+- Backend NestJS (code/api) **não incluso no deploy** por enquanto
+
 ---
 
 ## Comandos Úteis
@@ -117,4 +138,4 @@ git status
 
 ---
 
-*Última atualização: 06/06/2026*
+*Última atualização: 17/06/2026*

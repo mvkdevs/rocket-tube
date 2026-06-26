@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { api } from '@/lib/api';
+import * as schedule from '@/lib/schedule';
+import type { TimelineDay } from '@/lib/schedule';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { Calendar, Clock, Plus, Loader2, Trash2, Play, Film, CheckCircle2, X } from 'lucide-react';
+import { Calendar, Clock, Plus, Loader2, Trash2, Play, Film } from 'lucide-react';
 
 interface ScheduleRule {
   id: string;
@@ -21,11 +21,6 @@ interface ScheduleRule {
   timezone: string;
   isActive: boolean;
   createdAt: string;
-}
-
-interface TimelineDay {
-  date: string;
-  videos: Array<{ id: string; title: string; status: string; scheduledAt: string }>;
 }
 
 function frequencyLabel(freq: string): string {
@@ -69,12 +64,12 @@ export default function SchedulePage() {
     async function load() {
       try {
         const [r, t] = await Promise.all([
-          api.schedule.list(),
-          api.schedule.timeline(),
+          schedule.listRules(),
+          schedule.getTimeline(),
         ]);
-        setRules(r as unknown as ScheduleRule[]);
-        setTimeline(t as unknown as TimelineDay[]);
-      } catch { /* API offline */ }
+        setRules(r as ScheduleRule[]);
+        setTimeline(t);
+      } catch { /* noop */ }
       setLoadingData(false);
     }
     load();
@@ -83,7 +78,7 @@ export default function SchedulePage() {
   async function handleCreate() {
     setCreating(true);
     try {
-      await api.schedule.create({
+      await schedule.createRule({
         name: formData.name,
         frequency: formData.frequency,
         weekDays: formData.frequency === 'weekly' ? formData.weekDays : undefined,
@@ -92,15 +87,15 @@ export default function SchedulePage() {
       });
       setShowForm(false);
       setFormData({ name: '', frequency: 'daily', weekDays: '', intervalDays: 3, time: '10:00' });
-      const r = await api.schedule.list();
-      setRules(r as unknown as ScheduleRule[]);
+      const r = await schedule.listRules();
+      setRules(r as ScheduleRule[]);
     } catch { /* ignore */ }
     setCreating(false);
   }
 
   async function handleDelete(id: string) {
     try {
-      await api.schedule.remove(id);
+      await schedule.removeRule(id);
       setRules((prev) => prev.filter((r) => r.id !== id));
     } catch { /* ignore */ }
   }
@@ -108,20 +103,20 @@ export default function SchedulePage() {
   async function handleApply(id: string) {
     setApplying(id);
     try {
-      await api.schedule.apply(id, 10);
+      await schedule.applyRule(id, 10);
       const [r, t] = await Promise.all([
-        api.schedule.list(),
-        api.schedule.timeline(),
+        schedule.listRules(),
+        schedule.getTimeline(),
       ]);
-      setRules(r as unknown as ScheduleRule[]);
-      setTimeline(t as unknown as TimelineDay[]);
+      setRules(r as ScheduleRule[]);
+      setTimeline(t);
     } catch { /* ignore */ }
     setApplying(null);
   }
 
   async function handleToggle(rule: ScheduleRule) {
     try {
-      await api.schedule.update(rule.id, { isActive: !rule.isActive });
+      await schedule.updateRule(rule.id, { isActive: !rule.isActive });
       setRules((prev) => prev.map((r) => r.id === rule.id ? { ...r, isActive: !r.isActive } : r));
     } catch { /* ignore */ }
   }

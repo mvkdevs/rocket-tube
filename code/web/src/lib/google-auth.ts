@@ -40,7 +40,7 @@ export const GoogleAuth = {
       script.onload = () => {
         const client = window.google!.accounts.oauth2.initCodeClient({
           client_id: GOOGLE_CLIENT_ID,
-          scope: 'openid email profile',
+          scope: 'openid email profile https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly',
           ux_mode: 'popup',
           callback: (response: CodeResponse) => {
             if (response.code) {

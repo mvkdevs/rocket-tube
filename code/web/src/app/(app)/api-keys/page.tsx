@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { api } from '@/lib/api';
 import { Header } from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,17 +10,34 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Key, Plus, Trash2, Loader2 } from 'lucide-react';
 
-interface ApiKeyItem {
+interface StoredApiKey {
   id: string;
   keyPrefix: string;
+  key: string;
   isActive: boolean;
   createdAt: string;
+}
+
+const STORAGE_KEY = 'rocket-tube-api-keys';
+
+function loadKeys(): StoredApiKey[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveKeys(keys: StoredApiKey[]) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
 }
 
 export default function ApiKeysPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [keys, setKeys] = useState<ApiKeyItem[]>([]);
+  const [keys, setKeys] = useState<StoredApiKey[]>([]);
   const [newKey, setNewKey] = useState('');
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
@@ -32,7 +48,7 @@ export default function ApiKeysPage() {
       return;
     }
     if (!user) return;
-    api.apiKeys.list().then(setKeys).catch(() => {});
+    setKeys(loadKeys());
   }, [user, loading, router]);
 
   if (loading || !user) {
@@ -48,8 +64,27 @@ export default function ApiKeysPage() {
     setAdding(true);
     setError('');
     try {
-      const created = await api.apiKeys.create(newKey.trim());
-      setKeys((prev) => [created as unknown as ApiKeyItem, ...prev]);
+      const res = await fetch('/api/api-keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: newKey.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Erro ao validar chave');
+        setAdding(false);
+        return;
+      }
+      const entry: StoredApiKey = {
+        id: data.id,
+        keyPrefix: data.keyPrefix,
+        key: newKey.trim(),
+        isActive: true,
+        createdAt: new Date().toISOString(),
+      };
+      const updated = [entry, ...keys];
+      setKeys(updated);
+      saveKeys(updated);
       setNewKey('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao adicionar chave');
@@ -58,10 +93,9 @@ export default function ApiKeysPage() {
   }
 
   async function handleRemove(id: string) {
-    try {
-      await api.apiKeys.remove(id);
-      setKeys((prev) => prev.filter((k) => k.id !== id));
-    } catch {}
+    const updated = keys.filter((k) => k.id !== id);
+    setKeys(updated);
+    saveKeys(updated);
   }
 
   return (

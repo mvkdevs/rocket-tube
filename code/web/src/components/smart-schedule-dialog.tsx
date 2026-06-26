@@ -32,8 +32,8 @@ export function SmartScheduleDialog({ open, onClose, videos, onConfirm }: Props)
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70" onClick={onClose}>
-      <div className="bg-surface-card rounded-xl border border-border-subtle w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95" onClick={onClose}>
+      <div className="bg-slate-900 rounded-3xl border border-white/10 w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-border-subtle shrink-0">
           <h3 className="font-heading text-lg">Agendamento Inteligente</h3>
           <button onClick={onClose} className="text-text-muted hover:text-on-surface">

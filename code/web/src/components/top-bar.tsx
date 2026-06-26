@@ -2,39 +2,45 @@
 
 export default function TopBar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   return (
-    <header className="sticky top-0 z-30 bg-surface-container border-b border-border-subtle h-16 flex justify-between items-center px-4 md:px-6 gap-4">
+    <header className="sticky top-0 z-30 h-24 flex justify-between items-center px-8 transition-all duration-300">
+      <div className="absolute inset-x-8 top-4 bottom-0 glass-card rounded-3xl border border-white/5 opacity-80 shadow-lg shadow-black/10 -z-10" />
+      
       {/* Hamburger + Search */}
-      <div className="flex items-center gap-3 flex-1 min-w-0">
+      <div className="flex items-center gap-6 flex-1 min-w-0">
         <button
           onClick={onToggleSidebar}
-          className="md:hidden p-2 text-on-surface-variant hover:text-primary transition-colors shrink-0"
-          aria-label="Abrir menu"
+          className="md:hidden w-12 h-12 flex items-center justify-center glass-card rounded-2xl text-slate-400 hover:text-white transition-all active:scale-90"
         >
           <span className="material-symbols-outlined">menu</span>
         </button>
-        <div className="relative flex-1 max-w-xl hidden sm:block">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-sm">search</span>
+        
+        <div className="relative flex-1 max-w-xl hidden sm:block group">
+          <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-lg group-focus-within:text-rose-500 transition-colors">search</span>
           <input
-            className="w-full bg-surface-container-low border-none rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-1 focus:ring-primary placeholder:text-text-muted"
-            placeholder="Search missions, videos or analytics..."
+            className="w-full bg-white/5 border border-white/5 rounded-2xl pl-12 pr-6 py-3 text-sm text-white focus:bg-white/10 focus:border-rose-500/30 focus:ring-4 focus:ring-rose-500/5 outline-none transition-all placeholder:text-slate-600 font-medium"
+            placeholder="Search assets, missions or cluster nodes..."
             type="text"
           />
         </div>
       </div>
 
       {/* Right side */}
-      <div className="flex items-center gap-3 md:gap-4 shrink-0">
-        <button className="relative p-2 text-on-surface-variant hover:text-rocket-red-hover transition-colors active:opacity-80">
-          <span className="material-symbols-outlined">notifications</span>
-          <span className="absolute top-2 right-2 w-2 h-2 bg-primary-container rounded-full border border-surface" />
+      <div className="flex items-center gap-6 shrink-0">
+        <button className="relative w-12 h-12 flex items-center justify-center glass-card rounded-2xl text-slate-500 hover:text-rose-500 transition-all active:scale-95">
+          <span className="material-symbols-outlined text-xl">notifications</span>
+          <span className="absolute top-3 right-3 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-slate-900 shadow-[0_0_8px_rgba(244,63,94,0.6)]" />
         </button>
-        <button className="bg-primary-container hover:bg-rocket-red-hover text-on-primary-container px-3 md:px-4 py-2 rounded-lg font-bold text-sm transition-all active:scale-95 shadow-lg shadow-primary-container/20 flex items-center gap-2">
-          <span className="material-symbols-outlined text-sm">add</span>
-          <span className="hidden sm:inline">New Mission</span>
-        </button>
-        <div className="flex items-center gap-2 pl-2 md:pl-3 border-l border-border-subtle">
-          <div className="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center text-white text-xs font-bold border border-border-subtle shrink-0">JD</div>
-          <span className="material-symbols-outlined text-text-muted cursor-pointer hidden sm:block">expand_more</span>
+        
+        <div className="h-8 w-[1px] bg-white/5 hidden md:block" />
+        
+        <div className="flex items-center gap-3 pl-2 group cursor-pointer">
+          <div className="flex flex-col items-end hidden md:flex">
+            <span className="text-[10px] font-black text-rose-500 uppercase tracking-widest leading-none">Status</span>
+            <span className="text-xs font-bold text-white leading-none mt-1">OPERATIONAL</span>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-rose-500 shadow-inner group-hover:bg-white/10 transition-all">
+            <span className="material-symbols-outlined text-xl">settings_input_component</span>
+          </div>
         </div>
       </div>
     </header>

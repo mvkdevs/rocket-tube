@@ -180,6 +180,11 @@ export interface YouTubeVideo {
     publishedAt: string;
     thumbnails: { default?: { url: string }; medium?: { url: string }; high?: { url: string } };
     categoryId: string;
+    liveBroadcastContent?: string;
+  };
+  contentDetails?: {
+    duration: string;
+    dimension: string;
   };
   statistics?: {
     viewCount: string;
@@ -203,17 +208,76 @@ export const youtube = {
   },
 
   async listVideos(maxResults = 50, force?: boolean): Promise<YouTubeVideo[]> {
-    return withCache(`videoList-${maxResults}`, CACHE_TTL.videoList, async () => {
-      const data = await youtubeFetch<{ items: Array<{ id: { videoId: string }; snippet: YouTubeVideo['snippet'] }> }>(
-        `/youtube/v3/search?forMine=true&part=snippet&type=video&maxResults=${maxResults}&order=date`
-      );
+    const key = `videoList-${maxResults}`;
+    return withCache(key, CACHE_TTL.videoList, async () => {
+      const url = `/youtube/v3/search?forMine=true&part=snippet&type=video&maxResults=${maxResults}&order=date`;
+      const data = await youtubeFetch<{ items: Array<{ id: { videoId: string }; snippet: YouTubeVideo['snippet'] }> }>(url);
       const videoIds = data.items.map(v => v.id.videoId).join(',');
       if (!videoIds) return [];
       const stats = await youtubeFetch<{ items: YouTubeVideo[] }>(
-        `/youtube/v3/videos?part=snippet,statistics,status&id=${videoIds}`
+        `/youtube/v3/videos?part=snippet,statistics,status,contentDetails&id=${videoIds}`
       );
       return stats.items || [];
     }, force);
+  },
+
+  /** Retorna o ID da playlist de uploads do canal (cached 1h). */
+  async getUploadsPlaylistId(): Promise<string> {
+    return withCache('uploadsPlaylistId', 3_600_000, async () => {
+      const data = await youtubeFetch<{ items: Array<{ contentDetails: { relatedPlaylists: { uploads: string } } }> }>(
+        '/youtube/v3/channels?part=contentDetails&mine=true'
+      );
+      return data.items[0]?.contentDetails?.relatedPlaylists?.uploads ?? '';
+    });
+  },
+
+  /** Busca vídeos publicados num mês específico via playlistItems (sem restrição de forMine). */
+  async listVideosByMonth(year: number, month: number): Promise<YouTubeVideo[]> {
+    const cacheKey = `videosByMonth-${year}-${month}`;
+    return withCache(cacheKey, CACHE_TTL.videoList, async () => {
+      const start = new Date(year, month, 1);          // 1º dia do mês
+      const end   = new Date(year, month + 1, 0, 23, 59, 59); // último momento do mês
+
+      const playlistId = await this.getUploadsPlaylistId();
+      if (!playlistId) return [];
+
+      const allIds: string[] = [];
+      let pageToken: string | undefined = undefined;
+      let reachedBefore = false;
+
+      // Pagina até cobrir o mês inteiro ou ultrapassar o início
+      type PlaylistPage = {
+        items: Array<{ snippet: { resourceId: { videoId: string }; publishedAt: string } }>;
+        nextPageToken?: string;
+      };
+
+      do {
+        const pageUrl = `/youtube/v3/playlistItems?part=snippet&playlistId=${playlistId}&maxResults=50${pageToken ? `&pageToken=${pageToken}` : ''}`;
+        const page: PlaylistPage = await youtubeFetch<PlaylistPage>(pageUrl);
+
+        for (const item of page.items) {
+          const publishedAt = new Date(item.snippet.publishedAt);
+          if (publishedAt > end) continue;
+          if (publishedAt < start) { reachedBefore = true; break; }
+          allIds.push(item.snippet.resourceId.videoId);
+        }
+
+        pageToken = reachedBefore ? undefined : page.nextPageToken;
+      } while (pageToken && !reachedBefore);
+
+      if (!allIds.length) return [];
+
+      // Busca detalhes dos vídeos encontrados (em blocos de 50)
+      const chunks: YouTubeVideo[] = [];
+      for (let i = 0; i < allIds.length; i += 50) {
+        const ids = allIds.slice(i, i + 50).join(',');
+        const stats = await youtubeFetch<{ items: YouTubeVideo[] }>(
+          `/youtube/v3/videos?part=snippet,statistics,status,contentDetails&id=${ids}`
+        );
+        chunks.push(...(stats.items || []));
+      }
+      return chunks;
+    });
   },
 
   async getVideoStats(videoId: string): Promise<YouTubeVideo> {
@@ -266,6 +330,7 @@ export const youtube = {
           if (xhr.status === 401) clearGoogleToken();
           try {
             const err = JSON.parse(xhr.responseText);
+            console.error('YouTube API upload error:', err);
             const apiError = err.error;
             const message = apiError?.message || 'Falha no upload';
             const reason = apiError?.errors?.[0]?.reason;

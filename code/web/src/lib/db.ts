@@ -18,6 +18,7 @@ export interface Video {
   uploadedAt?: Date;
   completedAt?: Date;
   errorMessage?: string;
+  type?: 'video' | 'short' | 'live';
   createdAt: Date;
   updatedAt: Date;
 }

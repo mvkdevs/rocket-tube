@@ -15,7 +15,7 @@
 - [x] Videos Module: CRUD + upload multer + file serve + batch
 - [x] Schedule Module: ScheduleRule entity + CRUD + apply + timeline
 
-### Fase 2 — App Web Dashboard (Next.js) 🟡 89%
+### Fase 2 — App Web Dashboard (Next.js) 🟡 90%
 - [x] Scaffold Next.js 16 App Router + shadcn/ui v4
 - [x] Auth context + Google OAuth (PKCE)
 - [x] API client + pages (login, dashboard, api-keys, upload, editor, schedule)
@@ -34,6 +34,9 @@
 - [x] Real thumbnail URL fetch após upload via getVideoStats()
 - [x] Custom thumbnail upload (setThumbnail())
 - [x] Agendamento Inteligente em lote (SmartScheduleDialog + generateSmartSlots)
+- [x] Schedule module refatorado (schedule.ts) + API route api-keys
+- [ ] 🔴 **Segurança: `.env` com `GOOGLE_CLIENT_SECRET` trackeado no git**
+- [ ] Config Vercel (root vercel.json + .vercelignore + web/vercel.json)
 - [ ] Setup Wizard
 - [ ] Testes E2E
 
@@ -66,4 +69,4 @@
 
 ---
 
-*Última atualização: 09/06/2026*
+*Última atualização: 17/06/2026*

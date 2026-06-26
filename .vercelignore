@@ -1,0 +1,9 @@
+code/api
+packages
+node_modules
+.turbo
+.git
+*.md
+roadmap
+agent
+mvkBrain

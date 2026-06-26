@@ -1,9 +1,0 @@
-packages:
-  - "packages/*"
-  - "code/*"
-allowBuilds:
-  '@nestjs/core': true
-  better-sqlite3: true
-  msw: true
-  sharp: true
-  unrs-resolver: true
