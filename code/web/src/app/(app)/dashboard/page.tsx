@@ -52,6 +52,14 @@ export default function DashboardPage() {
   const [editVisibility, setEditVisibility] = useState('private');
   const [savingEdit, setSavingEdit] = useState(false);
 
+  /* Preview modal */
+  const [previewVideo, setPreviewVideo] = useState<Video | any | null>(null);
+  const [objectUrls, setObjectUrls] = useState<Record<number, string>>({});
+
+  /* Pagination */
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
   const load = useCallback(async (force?: boolean) => {
     if (!isLoggedIn) return;
     setLoading(true);
@@ -81,6 +89,12 @@ export default function DashboardPage() {
         retention[v.id] = await youtube.getVideoRetention(v.id, force).catch(() => null);
       }
       setRetentionMap(retention);
+
+      const urls: Record<number, string> = {};
+      all.forEach(v => {
+        if (v.id && v.file) urls[v.id] = URL.createObjectURL(v.file);
+      });
+      setObjectUrls(urls);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao carregar YouTube');
     }
@@ -91,6 +105,8 @@ export default function DashboardPage() {
     if (!isLoggedIn) { router.replace('/login'); return; }
     load();
   }, [isLoggedIn, router, load]);
+
+  useEffect(() => { setCurrentPage(1); }, [sortKey]);
 
   const handleDelete = async (id: number, title: string) => {
     if (!confirm(`Remover "${title}" do RocketTube?`)) return;
@@ -162,19 +178,19 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="h-full flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      <div className="h-full flex items-center justify-center bg-surface-dim">
+        <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin shadow-lg shadow-rose-500/20" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="h-full flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <span className="material-symbols-outlined text-5xl text-error">error</span>
-          <p className="text-text-muted">{error}</p>
-          <button onClick={() => window.location.reload()} className="bg-primary-container text-white px-6 py-2 rounded-lg font-bold">Tentar novamente</button>
+      <div className="h-full flex items-center justify-center bg-surface-dim">
+        <div className="text-center space-y-6 glass-card p-12 rounded-[2rem]">
+          <span className="material-symbols-outlined text-6xl text-rose-500">error</span>
+          <p className="text-slate-400 text-lg">{error}</p>
+          <button onClick={() => window.location.reload()} className="bg-gradient-to-br from-rose-600 to-orange-500 text-white px-8 py-3 rounded-full font-bold shadow-lg shadow-rose-500/30 active:scale-95 transition-all">Tentar novamente</button>
         </div>
       </div>
     );
@@ -198,15 +214,18 @@ export default function DashboardPage() {
     queued: 'Em Fila', quota_waiting: 'Aguardando Cota', failed: 'Falhou',
   };
 
+  const totalPages = Math.ceil(sorted.length / itemsPerPage);
+  const paginatedVideos = sorted.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
   return (
-    <div className="p-6 flex-1 space-y-6">
+    <div className="flex-1 space-y-8">
       {/* Alertas */}
       {alerts.length > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {alerts.map((a, i) => (
-            <div key={i} className={`flex items-center gap-3 px-4 py-3 rounded-lg border ${a.type === 'warning' ? 'bg-warning/10 border-warning/30 text-warning' : 'bg-error/10 border-error/30 text-error'}`}>
+            <div key={i} className={`flex items-center gap-4 px-6 py-4 rounded-2xl border backdrop-blur-xl ${a.type === 'warning' ? 'bg-orange-500/10 border-orange-500/20 text-orange-400' : 'bg-rose-500/10 border-rose-500/20 text-rose-400'}`}>
               <span className="material-symbols-outlined">{a.type === 'warning' ? 'warning' : 'error'}</span>
-              <span className="text-sm font-medium">{a.message}</span>
+              <span className="text-sm font-bold tracking-tight">{a.message}</span>
             </div>
           ))}
         </div>
@@ -215,129 +234,123 @@ export default function DashboardPage() {
       {/* Welcome */}
       <div className="flex items-end justify-between">
         <div>
-          <h2 className="font-heading text-3xl text-text-primary">Performance Hub</h2>
-          <p className="text-text-muted">Dados em tempo real do seu canal do YouTube.</p>
+          <h2 className="font-heading text-4xl text-white font-extrabold tracking-tight">Performance <span className="text-gradient">Hub</span></h2>
+          <p className="text-slate-400 font-light mt-1">Dados estruturados em tempo real do seu canal.</p>
         </div>
-        <button onClick={() => load(true)} className="flex items-center gap-2 px-3 py-1.5 text-sm border border-border-subtle rounded-lg hover:border-primary transition-colors">
+        <button onClick={() => load(true)} className="bg-gradient-to-br from-rose-600 to-orange-500 text-white px-6 py-2.5 rounded-full text-xs font-bold shadow-lg shadow-rose-500/30 active:scale-95 transition-all flex items-center gap-2">
           <span className="material-symbols-outlined text-sm">refresh</span>Recarregar
         </button>
       </div>
 
       {/* KPIs */}
       {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
           {[
-            { label: 'Inscritos', value: formatNum(stats.subscriberCount), icon: 'group', color: 'text-primary' },
-            { label: 'Visualizações', value: formatNum(stats.viewCount), icon: 'visibility', color: 'text-info' },
-            { label: 'Vídeos', value: formatNum(stats.videoCount), icon: 'video_library', color: 'text-success' },
-            { label: 'Rascunhos', value: draftCount.toString(), icon: 'edit_note', color: 'text-text-muted' },
+            { label: 'Inscritos', value: formatNum(stats.subscriberCount), icon: 'group', color: 'text-rose-500', glow: 'shadow-rose-500/10' },
+            { label: 'Visualizações', value: formatNum(stats.viewCount), icon: 'visibility', color: 'text-orange-500', glow: 'shadow-orange-500/10' },
+            { label: 'Vídeos', value: formatNum(stats.videoCount), icon: 'video_library', color: 'text-indigo-500', glow: 'shadow-indigo-500/10' },
+            { label: 'Rascunhos', value: draftCount.toString(), icon: 'edit_note', color: 'text-slate-500', glow: 'shadow-slate-500/10' },
           ].map((s, i) => (
-            <div key={i} className="bg-surface-card/70 backdrop-blur-sm p-5 rounded-xl border border-border-subtle/50">
-              <div className="flex items-center gap-3 mb-2">
-                <span className={`material-symbols-outlined ${s.color}`}>{s.icon}</span>
-                <span className="text-xs font-mono text-text-muted uppercase tracking-wider">{s.label}</span>
+            <div key={i} className={`glass-card p-8 rounded-[2.5rem] border border-white/5 transition-transform hover:-translate-y-1 duration-300 relative overflow-hidden group`}>
+              <div className={`absolute -bottom-10 -right-10 w-24 h-24 rounded-full blur-3xl opacity-10 ${s.color.replace('text-', 'bg-')}`} />
+              <div className="flex items-center gap-3 mb-4">
+                <span className={`material-symbols-outlined ${s.color} text-2xl group-hover:scale-110 transition-transform`}>{s.icon}</span>
+                <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-[0.2em]">{s.label}</span>
               </div>
-              <p className="font-heading text-3xl font-bold">{s.value}</p>
+              <p className="font-heading text-4xl font-black text-white tracking-tighter">{s.value}</p>
             </div>
           ))}
         </div>
       )}
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-surface-card/70 backdrop-blur-sm rounded-xl p-6 border border-border-subtle/50">
-          <h3 className="font-heading text-lg text-text-primary mb-4">Visualizações (últimos 90 dias)</h3>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="glass-card rounded-[2.5rem] p-10 border border-white/5">
+          <h3 className="font-heading text-lg font-bold text-white mb-8 tracking-tight flex items-center gap-3">
+            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+            Visualizações (últimos 90 dias)
+          </h3>
           {analyticsErr ? (
-            <div className="flex flex-col items-center justify-center py-12 text-text-muted gap-3">
-              <span className="material-symbols-outlined text-4xl">bar_chart</span>
-              <p className="text-sm text-center">{analyticsErr}</p>
-              <p className="text-xs text-center">Ative a YouTube Analytics API no Google Cloud Console e autorize o escopo nas Configurações.</p>
+            <div className="flex flex-col items-center justify-center py-20 text-slate-500 gap-4">
+              <span className="material-symbols-outlined text-5xl opacity-30">bar_chart</span>
+              <p className="text-sm text-center max-w-xs">{analyticsErr}</p>
             </div>
           ) : dailyViews.length === 0 ? (
-            <div className="flex items-center justify-center py-12 text-text-muted">
-              <span className="material-symbols-outlined animate-spin text-lg mr-2">sync</span>
-              <span className="text-sm">Carregando...</span>
+            <div className="flex items-center justify-center py-20 text-slate-600">
+              <span className="material-symbols-outlined animate-spin mr-3">sync</span>
+              <span className="text-sm font-mono uppercase tracking-widest">Calculando...</span>
             </div>
           ) : (
-            <SimpleChart data={dailyViews.map(d => ({ label: d.date.slice(5), value: d.views }))} color="#3B82F6" />
+            <SimpleChart data={dailyViews.map(d => ({ label: d.date.slice(5), value: d.views }))} color="#e11d48" />
           )}
         </div>
-        <div className="bg-surface-card/70 backdrop-blur-sm rounded-xl p-6 border border-border-subtle/50">
-          <h3 className="font-heading text-lg text-text-primary mb-4">Crescimento de Inscritos</h3>
+        <div className="glass-card rounded-[2.5rem] p-10 border border-white/5">
+          <h3 className="font-heading text-lg font-bold text-white mb-8 tracking-tight flex items-center gap-3">
+            <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
+            Crescimento de Inscritos
+          </h3>
           {analyticsErr ? (
-            <div className="flex flex-col items-center justify-center py-12 text-text-muted gap-3">
-              <span className="material-symbols-outlined text-4xl">trending_up</span>
-              <p className="text-sm text-center">{analyticsErr}</p>
-              <p className="text-xs text-center">Ative a YouTube Analytics API no Google Cloud Console para acompanhar a evolução.</p>
+            <div className="flex flex-col items-center justify-center py-20 text-slate-500 gap-4">
+              <span className="material-symbols-outlined text-5xl opacity-30">trending_up</span>
+              <p className="text-sm text-center max-w-xs">{analyticsErr}</p>
             </div>
           ) : subGrowth.length === 0 ? (
-            <div className="flex items-center justify-center py-12 text-text-muted">
-              <span className="material-symbols-outlined animate-spin text-lg mr-2">sync</span>
-              <span className="text-sm">Carregando...</span>
+            <div className="flex items-center justify-center py-20 text-slate-600">
+              <span className="material-symbols-outlined animate-spin mr-3">sync</span>
+              <span className="text-sm font-mono uppercase tracking-widest">Calculando...</span>
             </div>
           ) : (
-            <SimpleChart data={subGrowth.map(d => ({ label: d.date.slice(5), value: d.gained - d.lost }))} color="#22C55E" />
+            <SimpleChart data={subGrowth.map(d => ({ label: d.date.slice(5), value: d.gained - d.lost }))} color="#f97316" />
           )}
         </div>
       </div>
 
       {/* Mini KPIs */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-6">
         {[
-          { label: 'Total Views (últ. 50)', value: formatNum(totalViews.toString()), icon: 'visibility', color: 'text-info' },
-          { label: 'Total Likes', value: formatNum(totalLikes.toString()), icon: 'thumb_up', color: 'text-primary' },
-          { label: 'Total Comentários', value: formatNum(totalComments.toString()), icon: 'chat', color: 'text-success' },
+          { label: 'Total Views (últ. 50)', value: formatNum(totalViews.toString()), icon: 'visibility', color: 'text-rose-400' },
+          { label: 'Total Likes', value: formatNum(totalLikes.toString()), icon: 'thumb_up', color: 'text-orange-400' },
+          { label: 'Total Comentários', value: formatNum(totalComments.toString()), icon: 'chat', color: 'text-indigo-400' },
         ].map((s, i) => (
-          <div key={i} className="bg-surface-card/70 backdrop-blur-sm p-4 rounded-xl border border-border-subtle/50">
-            <div className="flex items-center gap-2 mb-1">
-              <span className={`material-symbols-outlined text-sm ${s.color}`}>{s.icon}</span>
-              <span className="text-[10px] font-mono text-text-muted uppercase tracking-wider">{s.label}</span>
+          <div key={i} className="glass-card p-6 rounded-[2rem] border border-white/5">
+            <div className="flex items-center gap-3 mb-2">
+              <span className={`material-symbols-outlined text-lg ${s.color}`}>{s.icon}</span>
+              <span className="text-[10px] font-mono text-slate-500 uppercase tracking-[0.2em]">{s.label}</span>
             </div>
-            <p className="font-heading text-2xl font-bold">{s.value}</p>
           </div>
         ))}
       </div>
 
-      {/* Videos Publicados */}
-      <div className="bg-surface-card/70 backdrop-blur-sm rounded-xl p-6 border border-border-subtle/50">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <h3 className="font-heading text-2xl text-text-primary">Vídeos Publicados no YouTube</h3>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-text-muted">Ordenar:</span>
+      {/* Videos do YouTube */}
+      <div className="glass-card rounded-[2.5rem] p-10 border border-white/5 overflow-hidden relative">
+        <div className="flex flex-wrap items-center justify-between gap-6 mb-10">
+          <div>
+            <h3 className="font-heading text-2xl font-bold text-white tracking-tight">Conteúdo Publicado</h3>
+            <p className="text-slate-500 text-sm mt-1">Sincronizado diretamente do seu canal.</p>
+          </div>
+          <div className="flex items-center gap-3 bg-white/5 p-1 rounded-full border border-white/10">
+            <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest ml-4">Ordenar</span>
             <select value={sortKey} onChange={e => setSortKey(e.target.value as SortKey)}
-              className="bg-surface-dim border border-border-subtle rounded-lg px-2 py-1 text-xs focus:border-primary outline-none">
-              <option value="date_desc">Mais recentes</option>
-              <option value="date_asc">Mais antigos</option>
-              <option value="views_desc">Mais vistos</option>
-              <option value="views_asc">Menos vistos</option>
-              <option value="likes_desc">Mais curtidas</option>
-              <option value="likes_asc">Menos curtidas</option>
-              <option value="comments_desc">Mais comentários</option>
-              <option value="comments_asc">Menos comentários</option>
+              className="bg-slate-800 border-none rounded-full px-4 py-2 text-xs font-bold focus:ring-0 outline-none text-white appearance-none cursor-pointer">
+              <option value="date_desc">Novos</option>
+              <option value="views_desc">Vistos</option>
+              <option value="likes_desc">Curtidas</option>
             </select>
           </div>
         </div>
 
         {sorted.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-text-muted gap-3">
-            <span className="material-symbols-outlined text-5xl">video_library</span>
-            <p>Nenhum vídeo publicado no YouTube ainda.</p>
+          <div className="flex flex-col items-center justify-center py-24 text-slate-600 gap-6">
+            <span className="material-symbols-outlined text-6xl opacity-20">video_library</span>
+            <p className="text-sm font-medium tracking-wide">Sem vídeos detectados no YouTube.</p>
           </div>
         ) : (
-          <div className="space-y-1">
-            <div className="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-4 px-3 py-2 text-[10px] font-mono text-text-muted uppercase tracking-wider border-b border-border-subtle">
-              <span className="w-20">Thumb</span>
-              <span>Título</span>
-              <span className="w-16 text-right">Views</span>
-              <span className="w-12 text-right">Curt.</span>
-              <span className="w-12 text-right">Coment.</span>
-              <span className="w-14 text-right">Retenção</span>
-              <span className="w-24 text-right">Data</span>
-            </div>
-            {sorted.map((video) => {
+          <div className="space-y-4">
+            {paginatedVideos.map((video) => {
               const views = parseInt(video.statistics?.viewCount || '0');
               const likes = parseInt(video.statistics?.likeCount || '0');
-              const comments = parseInt(video.statistics?.commentCount || '0');
+              const visibility = video.status?.privacyStatus?.toLowerCase() || 'public';
+              const visIcon = visibility === 'public' ? 'public' : visibility === 'private' ? 'visibility_off' : visibility === 'unlisted' ? 'link_off' : 'edit_note';
               const retention = retentionMap[video.id]?.percentage
                 ? retentionMap[video.id]!.percentage.toFixed(1)
                 : likes > 0 && views > 0
@@ -345,32 +358,52 @@ export default function DashboardPage() {
                   : '—';
               return (
                 <div key={video.id}
-                  className="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto] gap-4 items-center p-3 rounded-lg hover:bg-surface-container-high/20 border border-transparent hover:border-border-subtle transition-all group">
-                  <div className="w-20 h-12 rounded bg-surface-container-highest overflow-hidden shrink-0">
-                    {video.snippet.thumbnails?.default?.url ? (
-                      <img src={video.snippet.thumbnails.default.url} alt="" className="w-full h-full object-cover" />
+                  className="flex items-center gap-6 p-4 rounded-2xl hover:bg-white/[0.03] transition-all group border border-transparent hover:border-white/5">
+                  <div className="w-40 aspect-video rounded-xl bg-slate-800 overflow-hidden shrink-0 border border-white/5 relative">
+                    {video.snippet.thumbnails?.medium?.url ? (
+                      <img src={video.snippet.thumbnails.medium.url} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
-                        <span className="material-symbols-outlined text-text-muted">movie</span>
+                        <span className="material-symbols-outlined text-slate-600">movie</span>
                       </div>
                     )}
+                    <div className="absolute bottom-2 right-2 bg-black/80 px-1.5 py-0.5 rounded text-[10px] font-bold text-white backdrop-blur-md">
+                       HD
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <h4 className="text-sm font-bold truncate">{video.snippet.title}</h4>
+                  <div className="flex-1 min-w-0 flex flex-col gap-2">
+                    <h4 className="text-base font-bold text-white truncate group-hover:text-rose-400 transition-colors">{video.snippet.title}</h4>
+                    <div className="flex items-center gap-6">
+                      <div className="flex items-center gap-2">
+                        <span className="material-symbols-outlined text-xs text-slate-500">visibility</span>
+                        <span className="text-xs font-mono font-bold text-slate-300">{formatNum(video.statistics?.viewCount || '0')}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="material-symbols-outlined text-xs text-slate-500">thumb_up</span>
+                        <span className="text-xs font-mono font-bold text-slate-300">{formatNum(video.statistics?.likeCount || '0')}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="material-symbols-outlined text-xs text-slate-500">analytics</span>
+                        <span className="text-xs font-mono font-bold text-rose-500">{retention}%</span>
+                      </div>
+                      <div className="flex items-center gap-3 ml-auto">
+                        <span className="material-symbols-outlined text-xs text-slate-500">{visIcon}</span>
+                        <span className="text-[10px] font-mono text-slate-600 uppercase tracking-widest">{new Date(video.snippet.publishedAt).toLocaleDateString('pt-BR')}</span>
+                      </div>
+                    </div>
                   </div>
-                  <span className="text-xs text-text-muted text-right font-mono w-16">{formatNum(video.statistics?.viewCount || '0')}</span>
-                  <span className="text-xs text-text-muted text-right font-mono w-12">{formatNum(video.statistics?.likeCount || '0')}</span>
-                  <span className="text-xs text-text-muted text-right font-mono w-12">{formatNum(video.statistics?.commentCount || '0')}</span>
-                  <span className="text-xs text-text-muted text-right font-mono w-14">{retention}%</span>
-                  <span className="text-xs text-text-muted font-mono w-24 text-right">{new Date(video.snippet.publishedAt).toLocaleDateString('pt-BR')}</span>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => setPreviewVideo({ ...video, youtubeId: video.id, status: 'public' })}
+                      className="w-10 h-10 flex items-center justify-center bg-rose-500/10 hover:bg-rose-500/20 rounded-full text-rose-500 transition-all">
+                      <span className="material-symbols-outlined text-xl">play_circle</span>
+                    </button>
                     <button onClick={() => openEdit(video)}
-                      className="p-1.5 text-text-muted hover:text-primary rounded transition-colors" title="Editar no RocketTube">
-                      <span className="material-symbols-outlined text-lg">edit</span>
+                      className="w-10 h-10 flex items-center justify-center bg-rose-500/10 hover:bg-rose-500/20 rounded-full text-rose-500 transition-all">
+                      <span className="material-symbols-outlined text-xl">edit</span>
                     </button>
                     <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener noreferrer"
-                      className="p-1.5 text-text-muted hover:text-primary rounded transition-colors" title="Abrir no YouTube">
-                      <span className="material-symbols-outlined text-lg">open_in_new</span>
+                      className="w-10 h-10 flex items-center justify-center bg-rose-500/10 hover:bg-rose-500/20 rounded-full text-rose-500 transition-all">
+                      <span className="material-symbols-outlined text-xl">open_in_new</span>
                     </a>
                   </div>
                 </div>
@@ -378,59 +411,70 @@ export default function DashboardPage() {
             })}
           </div>
         )}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-3 mt-8">
+            <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}
+              className="w-10 h-10 flex items-center justify-center rounded-xl text-rose-500 hover:bg-rose-500/10 transition-all disabled:opacity-30 disabled:cursor-not-allowed">
+              <span className="material-symbols-outlined text-sm">chevron_left</span>
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+              <button key={p} onClick={() => setCurrentPage(p)}
+                className={`w-10 h-10 rounded-xl text-xs font-black transition-all ${currentPage === p ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20' : 'text-rose-500 hover:bg-rose-500/10'}`}>
+                {p}
+              </button>
+            ))}
+            <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}
+              className="w-10 h-10 flex items-center justify-center rounded-xl text-rose-500 hover:bg-rose-500/10 transition-all disabled:opacity-30 disabled:cursor-not-allowed">
+              <span className="material-symbols-outlined text-sm">chevron_right</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Videos Locais */}
       {localEntries.length > 0 && (
-        <div className="bg-surface-card/70 backdrop-blur-sm rounded-xl p-6 border border-border-subtle/50">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="font-heading text-2xl text-text-primary">
-              Vídeos no RocketTube
-              <span className="text-sm font-mono text-text-muted ml-3">{localEntries.length} entrada(s)</span>
-            </h3>
-            <a href="/editor" className="text-primary text-sm font-bold hover:underline flex items-center gap-1">
-              Ir para Editor
+        <div className="glass-card rounded-[2.5rem] p-10 border border-white/5">
+          <div className="flex justify-between items-center mb-10">
+            <div>
+              <h3 className="font-heading text-2xl font-bold text-white tracking-tight">Rockets em Preparação</h3>
+              <p className="text-slate-500 text-sm mt-1">{localEntries.length} vídeos no fluxo de automação.</p>
+            </div>
+            <a href="/editor" className="bg-gradient-to-br from-rose-600 to-orange-500 text-white text-xs font-black px-6 py-3 rounded-full shadow-lg shadow-rose-500/20 active:scale-95 transition-all flex items-center gap-2 uppercase tracking-widest">
+              Abrir Editor Completo
               <span className="material-symbols-outlined text-sm">arrow_forward</span>
             </a>
           </div>
 
-          <div className="space-y-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {localEntries.map((v) => (
-              <div key={v.id} className="flex items-center gap-4 p-3 rounded-lg hover:bg-surface-container-high/20 border border-transparent hover:border-border-subtle transition-all group">
-                <div className="w-20 h-12 rounded bg-surface-container-highest overflow-hidden shrink-0 flex items-center justify-center">
+              <div key={v.id} className="flex items-center gap-5 p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-rose-500/20 transition-all group">
+                <div className="w-32 aspect-video rounded-xl bg-slate-900 overflow-hidden shrink-0 flex items-center justify-center relative">
                   {v.thumbnailUrl ? (
                     <img src={v.thumbnailUrl} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <span className="material-symbols-outlined text-text-muted">movie</span>
+                    <span className="material-symbols-outlined text-slate-600 text-3xl">movie</span>
                   )}
+                  <div className={`absolute top-2 left-2 w-2 h-2 rounded-full ${v.status === 'uploaded' ? 'bg-emerald-500' : 'bg-rose-500'} animate-pulse`} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-sm font-bold truncate">{v.title}</h4>
-                  <p className="text-xs text-text-muted flex items-center gap-2">
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                       v.status === 'failed' ? 'bg-error/10 text-error' :
-                       v.status === 'draft' ? 'bg-surface-container-high text-text-muted' :
-                       v.status === 'uploaded' ? 'bg-info/10 text-info' :
-                       v.status === 'ready' || v.status === 'public' ? 'bg-success/10 text-success' :
-                       v.status === 'quota_waiting' ? 'bg-warning/10 text-warning' :
-                       'bg-info/10 text-info'
+                  <h4 className="text-sm font-bold text-white truncate">{v.title}</h4>
+                  <div className="mt-2 flex items-center gap-3">
+                    <span className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest ${
+                       v.status === 'failed' ? 'bg-rose-500/20 text-rose-400' :
+                       v.status === 'draft' ? 'bg-slate-800 text-slate-500' :
+                       v.status === 'uploaded' ? 'bg-emerald-500/20 text-emerald-400' :
+                       'bg-indigo-500/20 text-indigo-400'
                      }`}>{statusLabel[v.status] || v.status}</span>
-                    {v.scheduledAt && new Date(v.scheduledAt).toLocaleDateString('pt-BR')}
-                    {v.fileSize && ` · ${(v.fileSize / 1e6).toFixed(1)} MB`}
-                  </p>
+                    {v.scheduledAt && <span className="text-[10px] font-mono text-slate-500">{new Date(v.scheduledAt).toLocaleDateString('pt-BR')}</span>}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  {v.youtubeUrl && (
-                    <a href={v.youtubeUrl} target="_blank" rel="noopener noreferrer"
-                      className="p-1.5 text-text-muted hover:text-primary rounded transition-colors" title="Abrir no YouTube">
-                      <span className="material-symbols-outlined text-lg">open_in_new</span>
-                    </a>
-                  )}
-                  <a href="/editor" className="p-1.5 text-text-muted hover:text-info rounded transition-colors" title="Editar">
-                    <span className="material-symbols-outlined text-lg">edit</span>
-                  </a>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setPreviewVideo(v)}
+                    className="w-10 h-10 flex items-center justify-center rounded-full bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 transition-all">
+                    <span className="material-symbols-outlined text-xl">play_circle</span>
+                  </button>
                   <button onClick={() => handleDelete(v.id!, v.title)}
-                    className="p-1.5 text-text-muted hover:text-error rounded transition-colors" title="Remover">
+                    className="w-10 h-10 flex items-center justify-center rounded-full text-slate-600 hover:text-rose-500 hover:bg-rose-500/10 transition-all opacity-0 group-hover:opacity-100">
                     <span className="material-symbols-outlined text-lg">delete</span>
                   </button>
                 </div>
@@ -442,51 +486,131 @@ export default function DashboardPage() {
 
       {/* Edit Modal */}
       {editVideo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={closeEdit}>
-          <div className="bg-surface-card rounded-2xl border border-border-subtle shadow-2xl w-full max-w-lg mx-4 overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-6 border-b border-border-subtle">
-              <h3 className="font-heading text-xl text-text-primary">Editar Vídeo</h3>
-              <button onClick={closeEdit} className="text-text-muted hover:text-on-surface transition-colors">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-6" onClick={closeEdit}>
+          <div className="absolute inset-0 bg-slate-950/95" />
+          <div className="bg-slate-900 rounded-[3rem] w-full max-w-2xl relative overflow-hidden border border-white/10 shadow-2xl" onClick={e => e.stopPropagation()}>
+             <div className="absolute top-0 right-0 p-8">
+               <button onClick={closeEdit} className="w-12 h-12 flex items-center justify-center bg-white/5 rounded-full text-white hover:bg-white/10 transition-all">
+                  <span className="material-symbols-outlined">close</span>
+               </button>
+             </div>
+             <div className="p-12 space-y-10">
+               <div>
+                 <h3 className="font-heading text-3xl font-extrabold text-white">Editar Metadados</h3>
+                 <p className="text-slate-400 mt-2">Alterações serão enviadas diretamente ao YouTube.</p>
+               </div>
+
+               <div className="flex gap-8 items-start">
+                 <div className="w-48 aspect-video rounded-2xl bg-slate-800 overflow-hidden border border-white/5 shrink-0">
+                    <img src={editVideo.snippet.thumbnails?.medium?.url} className="w-full h-full object-cover" alt="" />
+                 </div>
+                 <div className="flex-1 space-y-6">
+                    <div className="space-y-2">
+                       <label className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest ml-1">Título do Vídeo</label>
+                       <input value={editTitle} onChange={e => setEditTitle(e.target.value)}
+                         className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-white focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 outline-none transition-all font-bold" />
+                    </div>
+                 </div>
+               </div>
+
+               <div className="space-y-2">
+                  <label className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest ml-1">Descrição</label>
+                  <textarea value={editDesc} onChange={e => setEditDesc(e.target.value)} rows={4}
+                    className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 py-4 text-white focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 outline-none transition-all resize-none text-sm leading-relaxed" />
+               </div>
+
+               <div className="flex justify-end gap-4 pt-4">
+                  <button onClick={closeEdit} className="px-8 py-4 text-slate-400 font-bold hover:text-white transition-colors">Cancelar</button>
+                  <button onClick={saveEdit} disabled={savingEdit}
+                    className="bg-gradient-to-br from-rose-600 to-orange-500 text-white px-10 py-4 rounded-2xl font-black shadow-xl shadow-rose-500/30 flex items-center gap-3 active:scale-95 transition-all disabled:opacity-50">
+                    {savingEdit && <span className="material-symbols-outlined animate-spin text-sm">sync</span>}
+                    Salvar no YouTube
+                  </button>
+               </div>
+             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Preview Modal */}
+      {previewVideo && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-950/95 animate-in fade-in duration-300" onClick={() => setPreviewVideo(null)}>
+          <div className="bg-slate-900 rounded-[3rem] border border-white/10 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in zoom-in-95 duration-300" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-8 border-b border-white/5">
+              <div className="space-y-1">
+                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-500">Pré-visualização do Asset</span>
+                <h3 className="font-heading text-2xl font-black text-white truncate max-w-2xl">{previewVideo.title || (previewVideo as any).snippet?.title}</h3>
+              </div>
+              <button onClick={() => setPreviewVideo(null)} className="w-12 h-12 flex items-center justify-center bg-white/5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-all">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
-            <div className="p-6 space-y-4">
-              <div className="flex items-center gap-4">
-                <div className="w-24 h-14 rounded-lg bg-surface-container-highest overflow-hidden shrink-0 flex items-center justify-center">
-                  {editVideo.snippet.thumbnails?.default?.url ? (
-                    <img src={editVideo.snippet.thumbnails.default.url} alt="" className="w-full h-full object-cover" />
+            <div className="p-8 flex flex-col md:flex-row gap-8 overflow-auto no-scrollbar">
+              <div className="flex-[3] space-y-6">
+                <div className="aspect-video rounded-3xl overflow-hidden bg-slate-900 border border-white/5 shadow-2xl">
+                  {objectUrls[previewVideo.id] ? (
+                    <video key={objectUrls[previewVideo.id]} controls className="w-full h-full object-contain">
+                      <source src={objectUrls[previewVideo.id]} />
+                    </video>
+                  ) : (previewVideo as any).id?.videoId || (previewVideo as any).id || (previewVideo as any).youtubeId ? (
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${(previewVideo as any).youtubeId || (previewVideo as any).id?.videoId || (previewVideo as any).id}`}
+                      className="w-full h-full"
+                      allowFullScreen
+                    />
                   ) : (
-                    <span className="material-symbols-outlined text-text-muted">movie</span>
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-4 text-slate-700">
+                      <span className="material-symbols-outlined text-6xl">videocam_off</span>
+                      <p className="text-xs font-bold uppercase tracking-widest">Mídia não disponível</p>
+                    </div>
                   )}
                 </div>
-                <div className="text-sm text-text-muted">
-                  <p className="font-bold text-text-primary truncate">{editVideo.snippet.title}</p>
-                  <p className="text-xs">ID: {editVideo.id}</p>
+                <div className="bg-white/5 p-6 rounded-3xl border border-white/5">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">Conteúdo dos Metadados</h4>
+                  <p className="text-sm text-slate-300 leading-relaxed font-light max-h-40 overflow-auto">
+                    {previewVideo.description || (previewVideo as any).snippet?.description || <span className="italic opacity-30">Nenhuma descrição fornecida...</span>}
+                  </p>
                 </div>
               </div>
-              <div>
-                <label className="text-xs font-mono text-text-muted uppercase tracking-wider block mb-1">Título</label>
-                <input value={editTitle} onChange={e => setEditTitle(e.target.value)}
-                  className="w-full bg-surface-dim border border-border-subtle rounded-lg px-3 py-2 text-sm focus:border-primary outline-none" />
+
+              <div className="flex-1 space-y-4">
+                <div className="glass-card p-6 rounded-3xl bg-white/[0.02] border border-white/5 space-y-6">
+                  <div>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-2">Ponto de Sincronização</label>
+                    <div className="flex items-center gap-3">
+                      <span className={`w-3 h-3 rounded-full ${previewVideo.status === 'public' || (previewVideo as any).id?.videoId ? 'bg-emerald-500' : 'bg-rose-500'} shadow-lg`} />
+                      <span className="text-xs font-black text-white uppercase tracking-wider">{previewVideo.status === 'public' ? 'Público' : previewVideo.status === 'private' ? 'Privado' : previewVideo.status === 'unlisted' ? 'Não listado' : previewVideo.status === 'draft' ? 'Rascunho' : previewVideo.status || 'Publicado'}</span>
+                    </div>
+                  </div>
+                  {(previewVideo.scheduledAt || (previewVideo as any).snippet?.publishedAt) && (
+                    <div>
+                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-2">Data de Publicação</label>
+                      <p className="text-sm font-mono font-bold text-white">
+                        {new Date(previewVideo.scheduledAt || (previewVideo as any).snippet?.publishedAt).toLocaleString('pt-BR')}
+                      </p>
+                    </div>
+                  )}
+                  {(previewVideo as any).tags && (
+                    <div>
+                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-3">Tags de Indexação</label>
+                      <div className="flex flex-wrap gap-2">
+                        {(previewVideo as any).tags.map((t: string) => (
+                          <span key={t} className="px-3 py-1 bg-white/5 border border-white/5 rounded-lg text-[10px] font-bold text-slate-400 capitalize">{t}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {((previewVideo as any).youtubeUrl || (previewVideo as any).id?.videoId || (previewVideo as any).id) && (
+                  <a href={(previewVideo as any).youtubeUrl || `https://www.youtube.com/watch?v=${(previewVideo as any).id?.videoId || (previewVideo as any).id}`}
+                    target="_blank" rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-3 w-full py-4 bg-gradient-to-br from-rose-600 to-orange-500 rounded-2xl text-xs font-black text-white uppercase tracking-widest shadow-xl shadow-rose-500/20 hover:scale-[1.02] transition-all">
+                    <span className="material-symbols-outlined text-sm">open_in_new</span>
+                    Ver no YouTube
+                  </a>
+                )}
               </div>
-              <div>
-                <label className="text-xs font-mono text-text-muted uppercase tracking-wider block mb-1">Descrição</label>
-                <textarea value={editDesc} onChange={e => setEditDesc(e.target.value)} rows={3}
-                  className="w-full bg-surface-dim border border-border-subtle rounded-lg px-3 py-2 text-sm focus:border-primary outline-none resize-none" />
-              </div>
-              <div>
-                <label className="text-xs font-mono text-text-muted uppercase tracking-wider block mb-1">Tags (separadas por vírgula)</label>
-                <input value={editTags} onChange={e => setEditTags(e.target.value)}
-                  className="w-full bg-surface-dim border border-border-subtle rounded-lg px-3 py-2 text-sm focus:border-primary outline-none" />
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-3 p-6 border-t border-border-subtle bg-surface-container-low">
-              <button onClick={closeEdit} className="px-4 py-2 text-sm text-text-muted hover:text-on-surface transition-colors">Cancelar</button>
-              <button onClick={saveEdit} disabled={savingEdit || !editTitle.trim()}
-                className="px-6 py-2 text-sm font-bold bg-primary text-on-primary rounded-lg hover:bg-rocket-red-hover transition-all disabled:opacity-50 flex items-center gap-2">
-                {savingEdit && <span className="material-symbols-outlined animate-spin text-sm">sync</span>}
-                Salvar Alterações
-              </button>
             </div>
           </div>
         </div>

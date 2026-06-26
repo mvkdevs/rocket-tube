@@ -232,6 +232,26 @@ export default function EditorPage() {
     await loadVideos();
   };
 
+  const handleBulkDelete = async () => {
+    const toDelete = videos.filter(v => selected.includes(v.id!));
+    const onYoutube = toDelete.filter(v => v.youtubeId);
+    let msg = `Excluir ${toDelete.length} vídeo(s) do RocketTube?`;
+    if (onYoutube.length > 0) {
+      msg = `${onYoutube.length} vídeo(s) já estão no YouTube. Eles serão removidos apenas do RocketTube. O YouTube não será afetado.\n\nContinuar?`;
+    }
+    if (!confirm(msg)) return;
+    for (const v of toDelete) {
+      if (v.id !== undefined) {
+        objectUrlsRef.current[v.id] && URL.revokeObjectURL(objectUrlsRef.current[v.id]);
+        thumbUrlsRef.current[v.id] && URL.revokeObjectURL(thumbUrlsRef.current[v.id]);
+        await db.videos.delete(v.id);
+      }
+    }
+    setSelected([]);
+    setAlerts(prev => [...prev, `${toDelete.length} vídeo(s) excluído(s).`]);
+    await loadVideos();
+  };
+
   const handleThumbnailUpload = async (videoId: number) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -269,7 +289,7 @@ export default function EditorPage() {
             title: video.title,
             description: video.description,
             tags: video.tags || [],
-            privacyStatus: video.scheduledAt ? 'public' : 'private',
+            privacyStatus: 'private',
             publishAt: video.scheduledAt ? new Date(video.scheduledAt).toISOString() : undefined,
             categoryId: video.category ? CATEGORY_IDS[video.category] || video.category : undefined,
           },
@@ -406,21 +426,20 @@ export default function EditorPage() {
   }
 
   return (
-    <div className="h-full flex flex-col bg-surface-dim">
+    <div className="h-full flex flex-col pt-4">
       {/* Alertas */}
       {alerts.length > 0 && (
-        <div className="px-6 pt-4 space-y-2 max-h-40 overflow-y-auto">
+        <div className="px-6 pt-6 space-y-3 max-h-60 overflow-y-auto">
           {alerts.map((msg, i) => (
-            <div key={i} className="flex items-center gap-3 px-4 py-3 rounded-lg border text-sm"
-              style={{
-                backgroundColor: msg.includes('sucesso') ? 'rgba(34,197,94,0.1)' : msg.includes('Falha') || msg.includes('esgotada') ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)',
-                borderColor: msg.includes('sucesso') ? 'rgba(34,197,94,0.3)' : msg.includes('Falha') || msg.includes('esgotada') ? 'rgba(239,68,68,0.3)' : 'rgba(245,158,11,0.3)',
-                color: msg.includes('sucesso') ? '#22C55E' : msg.includes('Falha') || msg.includes('esgotada') ? '#EF4444' : '#F59E0B',
-              }}
+            <div key={i} className={`flex items-center gap-4 px-6 py-4 rounded-2xl border backdrop-blur-xl transition-all animate-in fade-in slide-in-from-top-2 duration-300 ${
+              msg.includes('sucesso') ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' :
+              msg.includes('Falha') || msg.includes('esgotada') ? 'bg-rose-500/10 border-rose-500/20 text-rose-400' : 
+              'bg-orange-500/10 border-orange-500/20 text-orange-400'
+            }`}
             >
               <span className="material-symbols-outlined">{msg.includes('sucesso') ? 'check_circle' : msg.includes('Falha') || msg.includes('esgotada') ? 'error' : 'warning'}</span>
-              <span className="flex-1">{msg}</span>
-              <button onClick={() => setAlerts(prev => prev.filter((_, j) => j !== i))} className="shrink-0">
+              <span className="flex-1 font-bold tracking-tight">{msg}</span>
+              <button onClick={() => setAlerts(prev => prev.filter((_, j) => j !== i))} className="w-8 h-8 flex items-center justify-center hover:bg-white/10 rounded-full transition-colors">
                 <span className="material-symbols-outlined text-sm">close</span>
               </button>
             </div>
@@ -429,238 +448,282 @@ export default function EditorPage() {
       )}
 
       {/* Bulk Action Bar */}
-      <div className="p-6 bg-surface-container-low border-b border-border-subtle">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <h2 className="font-heading text-2xl text-primary mr-4">Grade de Edição em Massa</h2>
-            <div className="h-8 w-[1px] bg-border-subtle mx-2" />
-            <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'tags' ? null : 'tags'); }}
-              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all ${bulkAction === 'tags' ? 'bg-primary/45 border-primary text-primary font-bold shadow-sm ring-2 ring-primary/50' : 'bg-surface-card border-border-subtle hover:border-text-muted'}`}
-              disabled={!selected.length}>
-              <span className="material-symbols-outlined text-sm">local_offer</span>Tags
-            </button>
-            <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'category' ? null : 'category'); }}
-              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all ${bulkAction === 'category' ? 'bg-primary/45 border-primary text-primary font-bold shadow-sm ring-2 ring-primary/50' : 'bg-surface-card border-border-subtle hover:border-text-muted'}`}
-              disabled={!selected.length}>
-              <span className="material-symbols-outlined text-sm">category</span>Categoria
-            </button>
-            <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'schedule' ? null : 'schedule'); }}
-              className={`flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all ${bulkAction === 'schedule' ? 'bg-primary/45 border-primary text-primary font-bold shadow-sm ring-2 ring-primary/50' : 'bg-surface-card border-border-subtle hover:border-text-muted'}`}
-              disabled={!selected.length}>
-              <span className="material-symbols-outlined text-sm">calendar_month</span>Agendar
-            </button>
-            <button onClick={() => { if (selected.length) setShowSmartDialog(true); }}
-              className="flex items-center gap-2 px-3 py-1.5 border rounded text-sm transition-all bg-surface-card border-border-subtle hover:border-text-muted hover:text-primary"
-              disabled={!selected.length}>
-              <span className="material-symbols-outlined text-sm">auto_schedule</span>Agend. Inteligente
-            </button>
-          </div>
-          <div className="flex items-center gap-2 bg-surface-container p-1 rounded-lg border border-border-subtle shadow-lg">
-            <button onClick={() => handleSave()} disabled={modified.size === 0}
-              className="px-4 py-1.5 text-sm font-bold bg-primary text-on-primary rounded hover:bg-rocket-red-hover transition-all flex items-center gap-2 disabled:opacity-50">
-              <span className="material-symbols-outlined text-sm">check_circle</span>Aplicar
-            </button>
-            <div className="w-[1px] h-6 bg-border-subtle mx-1" />
-            <button onClick={handlePublishSelected} disabled={publishing !== null || selected.length === 0}
-              className="px-4 py-1.5 text-sm font-bold bg-success text-white rounded hover:bg-[#16a34a] transition-all flex items-center gap-2 disabled:opacity-50">
-              <span className="material-symbols-outlined text-sm">publish</span>Enviar / Atualizar no YouTube
-            </button>
-          </div>
-        </div>
-        {/* Bulk Action Panel */}
-        {bulkAction && (
-          <div className="mt-3 p-4 bg-surface-card border border-border-subtle rounded-xl flex items-center gap-4 flex-wrap">
-            {bulkAction === 'tags' && (
-              <>
-                <span className="text-sm font-bold text-text-primary">Definir Tags:</span>
-                <input value={bulkTagValue} onChange={e => setBulkTagValue(e.target.value)}
-                  placeholder="tag1, tag2, tag3"
-                  className="flex-1 min-w-[200px] bg-surface-dim border border-border-subtle rounded-lg px-3 py-1.5 text-sm focus:border-primary outline-none" />
-              </>
-            )}
-            {bulkAction === 'category' && (
-              <>
-                <span className="text-sm font-bold text-text-primary">Definir Categoria:</span>
-                <select value={bulkCategoryValue} onChange={e => setBulkCategoryValue(e.target.value)}
-                  className="bg-surface-dim border border-border-subtle rounded-lg px-3 py-1.5 text-sm focus:border-primary outline-none">
-                  <option value="">Sem categoria</option>
-                  <option value="gaming">Games</option>
-                  <option value="technology">Tecnologia</option>
-                  <option value="entertainment">Entretenimento</option>
-                  <option value="education">Educação</option>
-                  <option value="music">Música</option>
-                </select>
-              </>
-            )}
-            {bulkAction === 'schedule' && (
-              <>
-                <span className="text-sm font-bold text-text-primary">Agendar para:</span>
-                <input type="datetime-local" value={bulkDateValue} onChange={e => setBulkDateValue(e.target.value)}
-                  className="bg-surface-dim border border-border-subtle rounded-lg px-3 py-1.5 text-sm focus:border-primary outline-none font-mono" />
-              </>
-            )}
-            <div className="flex gap-2 ml-auto">
-              <button onClick={() => setBulkAction(null)}
-                className="px-4 py-1.5 text-sm text-text-muted hover:text-on-surface transition-colors">Cancelar</button>
-              <button onClick={applyBulkAction} disabled={bulkAction === 'tags' && !bulkTagValue || bulkAction === 'category' && !bulkCategoryValue || bulkAction === 'schedule' && !bulkDateValue}
-                className="px-4 py-1.5 text-sm font-bold bg-primary text-on-primary rounded hover:bg-rocket-red-hover transition-all disabled:opacity-50">Aplicar a {selected.length} vídeo(s)</button>
+      <div className="p-6">
+        <div className="glass-card p-8 rounded-[2.5rem] border border-white/5 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <div className="flex items-center gap-6">
+              <h2 className="font-heading text-4xl font-extrabold text-white tracking-tight">Bulk <span className="text-gradient">Editor</span></h2>
+              <div className="flex items-center gap-2">
+                <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'tags' ? null : 'tags'); }}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-widest transition-all ${bulkAction === 'tags' ? 'bg-gradient-to-br from-rose-600 to-orange-500 text-white shadow-lg shadow-rose-500/30' : 'bg-white/5 border border-white/10 text-slate-400 hover:bg-white/10'}`}
+                  disabled={!selected.length}>
+                  <span className="material-symbols-outlined text-sm">local_offer</span>Tags
+                </button>
+                <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'category' ? null : 'category'); }}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-widest transition-all ${bulkAction === 'category' ? 'bg-gradient-to-br from-rose-600 to-orange-500 text-white shadow-lg shadow-rose-500/30' : 'bg-white/5 border border-white/10 text-slate-400 hover:bg-white/10'}`}
+                  disabled={!selected.length}>
+                  <span className="material-symbols-outlined text-sm">category</span>Categoria
+                </button>
+                <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'schedule' ? null : 'schedule'); }}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-widest transition-all ${bulkAction === 'schedule' ? 'bg-gradient-to-br from-rose-600 to-orange-500 text-white shadow-lg shadow-rose-500/30' : 'bg-white/5 border border-white/10 text-slate-400 hover:bg-white/10'}`}
+                  disabled={!selected.length}>
+                  <span className="material-symbols-outlined text-sm">calendar_month</span>Agendar
+                </button>
+                <button onClick={() => { if (selected.length) setShowSmartDialog(true); }}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-full text-xs font-black uppercase tracking-widest hover:bg-indigo-500/20 transition-all"
+                  disabled={!selected.length}>
+                  <span className="material-symbols-outlined text-sm font-bold">auto_schedule</span>Smart
+                </button>
+                
+                {selected.length > 0 && (
+                  <>
+                    <div className="w-[1px] h-6 bg-white/10 mx-2" />
+                    <button onClick={() => handleBulkDelete()}
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-widest text-rose-500 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition-all">
+                      <span className="material-symbols-outlined text-sm">delete</span>Excluir ({selected.length})
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <button onClick={() => handleSave()} disabled={modified.size === 0}
+                className="px-8 py-3 text-xs font-black bg-white/5 border border-white/10 text-white rounded-full hover:bg-white/10 hover:border-white/20 transition-all flex items-center gap-3 disabled:opacity-30 uppercase tracking-widest">
+                <span className="material-symbols-outlined text-sm">{saving ? 'sync' : 'check_circle'}</span>
+                {saving ? 'Gravando...' : 'Aplicar Local'}
+              </button>
+              <button onClick={handlePublishSelected} disabled={publishing !== null || selected.length === 0}
+                className="px-10 py-3 text-xs font-black bg-gradient-to-br from-rose-600 to-orange-500 text-white rounded-full shadow-xl shadow-rose-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-3 disabled:opacity-30 uppercase tracking-widest">
+                <span className="material-symbols-outlined text-sm">publish</span>Push to YouTube
+              </button>
             </div>
           </div>
-        )}
+
+          {/* Bulk Action Panel Popup */}
+          {bulkAction && (
+            <div className="p-6 bg-white/[0.03] border border-white/10 rounded-[2rem] flex items-center gap-6 flex-wrap animate-in zoom-in-95 duration-200">
+              {bulkAction === 'tags' && (
+                <>
+                  <div className="flex-1 space-y-2">
+                    <label className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest ml-1">Novas Tags</label>
+                    <input value={bulkTagValue} onChange={e => setBulkTagValue(e.target.value)}
+                      placeholder="tag1, tag2, tag3"
+                      className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 py-3 text-white focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 outline-none transition-all font-bold" />
+                  </div>
+                </>
+              )}
+              {bulkAction === 'category' && (
+                <>
+                  <div className="flex-1 space-y-2">
+                    <label className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest ml-1">Nova Categoria</label>
+                    <select value={bulkCategoryValue} onChange={e => setBulkCategoryValue(e.target.value)}
+                      className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 py-3 text-white focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 outline-none transition-all font-bold appearance-none">
+                      <option value="">Sem categoria</option>
+                      <option value="gaming">Games</option>
+                      <option value="technology">Tecnologia</option>
+                      <option value="entertainment">Entretenimento</option>
+                      <option value="education">Educação</option>
+                      <option value="music">Música</option>
+                    </select>
+                  </div>
+                </>
+              )}
+              {bulkAction === 'schedule' && (
+                <>
+                  <div className="flex-1 space-y-2">
+                    <label className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest ml-1">Data e Hora</label>
+                    <input type="datetime-local" value={bulkDateValue} onChange={e => setBulkDateValue(e.target.value)}
+                      className="w-full bg-white/5 border border-white/5 rounded-2xl px-6 py-3 text-white focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 outline-none transition-all font-mono font-bold" />
+                  </div>
+                </>
+              )}
+              <div className="flex gap-4 self-end h-12">
+                <button onClick={() => setBulkAction(null)}
+                  className="px-6 py-2 text-sm font-bold text-slate-400 hover:text-white transition-colors">Cancelar</button>
+                <button onClick={applyBulkAction} 
+                  disabled={bulkAction === 'tags' && !bulkTagValue || bulkAction === 'category' && !bulkCategoryValue || bulkAction === 'schedule' && !bulkDateValue}
+                  className="bg-gradient-to-br from-rose-600 to-orange-500 px-8 py-2 rounded-2xl text-xs font-black text-white uppercase tracking-widest shadow-lg shadow-rose-500/20 disabled:opacity-30">
+                  Confirmar
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
-      {videos.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center gap-4 text-text-muted">
-          <span className="material-symbols-outlined text-6xl">video_library</span>
-          <p className="text-lg">Nenhum vídeo encontrado</p>
-          <p className="text-sm">Faça upload de vídeos para começar a editar.</p>
-        </div>
-      ) : (
-        <>
-          <div className="flex-1 overflow-auto">
-            <div key={gridKey} className="min-w-[1100px]">
-              <div className="grid grid-cols-[48px_1.5fr_2.5fr_100px_100px] sticky top-0 z-30 bg-surface-container-high border-b border-border-subtle">
-                <div className="p-3 flex justify-center">
-                  <input type="checkbox" className="rounded border-border-subtle bg-surface-dim text-primary focus:ring-primary"
-                    checked={videos.length > 0 && selected.length === videos.length} onChange={selectAll} />
-                </div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Vídeo</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider">Descrição</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider text-center">Status</div>
-                <div className="p-3 font-mono text-[11px] text-text-muted uppercase tracking-wider text-center">Ações</div>
-              </div>
+      <div className="flex-1 overflow-hidden px-6 pb-6">
+        <div className="glass-card rounded-[2.5rem] border border-white/5 h-full flex flex-col overflow-hidden">
+          {videos.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center gap-6 text-slate-600">
+              <span className="material-symbols-outlined text-6xl opacity-20">video_library</span>
+              <p className="text-sm font-bold uppercase tracking-widest">Nenhum vídeo em processamento</p>
+            </div>
+          ) : (
+            <>
+              <div className="flex-1 overflow-auto no-scrollbar">
+                <div key={gridKey} className="min-w-[1200px]">
+                  <div className="grid grid-cols-[60px_2fr_2fr_120px_120px] sticky top-0 z-30 bg-white/5 backdrop-blur-3xl border-b border-white/5">
+                    <div className="p-4 flex justify-center items-center">
+                      <input type="checkbox" className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-rose-500 focus:ring-rose-500 cursor-pointer"
+                        checked={videos.length > 0 && selected.length === videos.length} onChange={selectAll} />
+                    </div>
+                    <div className="p-4 font-mono text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em]">Asset Information</div>
+                    <div className="p-4 font-mono text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em]">Context & Metadata</div>
+                    <div className="p-4 font-mono text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] text-center">Cloud Status</div>
+                    <div className="p-4 font-mono text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] text-center">Pipeline</div>
+                  </div>
 
-              <div className="divide-y divide-border-subtle" data-video-list>
-                {videos.map((video) => {
-                  const isSelected = selected.includes(video.id!);
-                  const progress = publishProgress[video.id!];
-                  const isPublishing = publishing === video.id!;
-                  const thumbnailResolutions = ['maxresdefault', 'hqdefault', 'mqdefault', 'default'];
-                  const attempt = thumbErrors[video.id!] || 0;
-                  const thumbSrc = video.thumbnailUrl || thumbUrls[video.id!] || (video.youtubeId && attempt < thumbnailResolutions.length ? `https://img.youtube.com/vi/${video.youtubeId}/${thumbnailResolutions[attempt]}.jpg` : '');
-                  const previewSrc = objectUrls[video.id!] || '';
-                  return (
-                    <div key={video.id}
-                      data-video-id={video.id}
-                      className={`grid grid-cols-[48px_1.5fr_2.5fr_100px_100px] hover:bg-surface-container/50 transition-colors group ${isSelected ? 'bg-primary/5' : ''}`}
-                    >
-                      {/* Col 1: Checkbox */}
-                      <div className={`p-3 flex justify-center items-center border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <input type="checkbox" className="rounded border-border-subtle bg-surface-dim text-primary focus:ring-primary"
-                          checked={isSelected} onChange={() => toggleSelect(video.id!)} />
-                      </div>
+                  <div className="divide-y divide-white/[0.03]" data-video-list>
+                    {videos.map((video) => {
+                      const isSelected = selected.includes(video.id!);
+                      const progress = publishProgress[video.id!];
+                      const isPublishing = publishing === video.id!;
+                      const thumbnailResolutions = ['maxresdefault', 'hqdefault', 'mqdefault', 'default'];
+                      const attempt = thumbErrors[video.id!] || 0;
+                      const thumbSrc = video.thumbnailUrl || thumbUrls[video.id!] || (video.youtubeId && attempt < thumbnailResolutions.length ? `https://img.youtube.com/vi/${video.youtubeId}/${thumbnailResolutions[attempt]}.jpg` : '');
+                      
+                      return (
+                        <div key={video.id}
+                          data-video-id={video.id}
+                          className={`grid grid-cols-[60px_2fr_2fr_120px_120px] transition-all group ${isSelected ? 'bg-rose-500/[0.07]' : 'hover:bg-white/[0.02]'}`}
+                        >
+                          {/* Col 1: Checkbox */}
+                          <div className="p-4 flex justify-center items-center border-r border-white/5">
+                            <input type="checkbox" className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-rose-500 focus:ring-rose-500 cursor-pointer"
+                              checked={isSelected} onChange={() => toggleSelect(video.id!)} />
+                          </div>
 
-                      {/* Col 2: Vídeo — sub-grid com thumb+title (row 1) e category+schedule (row 2) */}
-                      <div className={`p-2 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <div className="grid grid-rows-[1fr_1fr] gap-1 h-full">
-                          <div className="flex items-center gap-2 min-h-0">
-                            <div className="w-20 h-11 rounded shrink-0 bg-surface-container-highest relative overflow-hidden group/thumb border border-border-subtle">
+                          {/* Col 2: Vídeo info */}
+                          <div className="p-4 border-r border-white/5 flex gap-4 min-w-0">
+                            <div className="w-32 aspect-video rounded-xl bg-slate-900 shrink-0 relative overflow-hidden group/thumb border border-white/5 cursor-pointer"
+                               onClick={() => setPreviewVideo(video)}>
                               {isPublishing ? (
-                                <div className="flex flex-col items-center justify-center gap-1 w-full h-full">
-                                  <span className="material-symbols-outlined text-primary animate-spin text-sm">sync</span>
-                                  <div className="w-3/4 h-1 bg-surface-dim rounded-full overflow-hidden">
-                                    <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
-                                  </div>
+                                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 backdrop-blur-sm">
+                                  <span className="material-symbols-outlined text-rose-500 animate-spin text-xl">sync</span>
+                                  <span className="text-[10px] font-black text-rose-500">{progress}%</span>
                                 </div>
                               ) : thumbSrc ? (
-                                <img src={thumbSrc} alt={video.title} className="w-full h-full object-cover" onError={() => setThumbErrors(prev => ({ ...prev, [video.id!]: (prev[video.id!] || 0) + 1 }))} />
+                                <img src={thumbSrc} alt={video.title} className="w-full h-full object-cover group-hover/thumb:scale-110 transition-transform duration-500" onError={() => setThumbErrors(prev => ({ ...prev, [video.id!]: (prev[video.id!] || 0) + 1 }))} />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center">
-                                  <span className="material-symbols-outlined text-text-muted text-sm">movie</span>
+                                  <span className="material-symbols-outlined text-slate-700 text-lg">movie</span>
                                 </div>
                               )}
                               {!isPublishing && (
                                 <button onClick={(e) => { e.stopPropagation(); handleThumbnailUpload(video.id!); }}
-                                  className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/50 transition-colors opacity-0 group-hover/thumb:opacity-100">
-                                  <span className="material-symbols-outlined text-white text-sm">{video.thumbnailUrl ? 'edit' : 'add_photo'}</span>
+                                  className="absolute inset-0 flex items-center justify-center bg-black/60 transition-all opacity-0 group-hover/thumb:opacity-100 backdrop-blur-sm">
+                                  <span className="material-symbols-outlined text-white text-lg">{video.thumbnailUrl ? 'edit' : 'add_photo'}</span>
                                 </button>
                               )}
                             </div>
-                            <input data-field="title" className="flex-1 bg-transparent border-none text-sm font-bold focus:ring-1 focus:ring-primary/30 rounded p-1 truncate"
-                              defaultValue={video.title} onChange={() => markModified(video.id!)} disabled={isPublishing} />
+                            <div className="flex-1 flex flex-col justify-between py-1 min-w-0">
+                              <input data-field="title" 
+                                className="w-full bg-transparent border-none text-base font-bold text-white focus:ring-1 focus:ring-rose-500/30 rounded px-1 -ml-1 truncate hover:text-rose-400 transition-colors"
+                                defaultValue={video.title} onChange={() => markModified(video.id!)} disabled={isPublishing} />
+                              
+                              <div className="flex items-center gap-3">
+                                <select data-field="category" 
+                                  className="bg-transparent border-none text-[10px] font-black uppercase tracking-widest text-slate-500 focus:ring-0 cursor-pointer hover:text-white transition-colors"
+                                  defaultValue={video.category || ''} onChange={() => markModified(video.id!)} disabled={isPublishing}>
+                                  <option value="">Categoria</option>
+                                  <option value="gaming">Games</option>
+                                  <option value="technology">Tecnologia</option>
+                                  <option value="entertainment">Entretenimento</option>
+                                  <option value="education">Educação</option>
+                                  <option value="music">Música</option>
+                                </select>
+                                <div className="h-3 w-[1px] bg-white/10" />
+                                <input data-field="scheduled" type="datetime-local" 
+                                  className="bg-transparent border-none text-[10px] font-mono font-bold text-slate-500 focus:ring-0 cursor-pointer hover:text-white transition-colors"
+                                  defaultValue={formatScheduled(video.scheduledAt)} onChange={() => markModified(video.id!)} disabled={isPublishing} />
+                              </div>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 min-h-0">
-                            <select data-field="category" className="flex-1 bg-surface-dim border-border-subtle rounded text-xs py-1 focus:ring-primary"
-                              defaultValue={video.category || ''} onChange={() => markModified(video.id!)} disabled={isPublishing}>
-                              <option value="">Categoria</option>
-                              <option value="gaming">Games</option>
-                              <option value="technology">Tecnologia</option>
-                              <option value="entertainment">Entretenimento</option>
-                              <option value="education">Educação</option>
-                              <option value="music">Música</option>
-                            </select>
-                            <input data-field="scheduled" type="datetime-local" className="flex-1 bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1 font-mono"
-                              defaultValue={formatScheduled(video.scheduledAt)} onChange={() => markModified(video.id!)} disabled={isPublishing} />
+
+                          {/* Col 3: Descrição */}
+                          <div className="p-4 border-r border-white/5">
+                            <textarea data-field="description" 
+                              className="w-full h-full bg-transparent border-none text-xs text-slate-400 focus:ring-1 focus:ring-rose-500/20 rounded p-1 resize-none font-light leading-relaxed scrollbar-hide"
+                              defaultValue={video.description} onChange={() => markModified(video.id!)} placeholder="Nota de publicação..." disabled={isPublishing} />
+                          </div>
+
+                          {/* Col 4: Status */}
+                          <div className="p-4 border-r border-white/5 flex items-center justify-center">
+                            <span className={`px-3 py-1 text-[9px] font-black rounded-full uppercase tracking-widest ${
+                              video.status === 'ready' || video.status === 'public' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
+                              video.status === 'uploaded' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' :
+                              video.status === 'failed' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' :
+                              'bg-slate-800 text-slate-500 border border-white/5'
+                            }`}>
+                              {statusLabel[video.status] || video.status}
+                            </span>
+                          </div>
+
+                          {/* Col 5: Ações */}
+                          <div className="p-4 flex items-center justify-center gap-3">
+                            <button onClick={() => setPreviewVideo(video)}
+                              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-500 transition-all"
+                              title="Visualizar Asset">
+                              <span className="material-symbols-outlined text-xl">play_circle</span>
+                            </button>
+                            <button onClick={() => handlePublish(video)} disabled={isPublishing}
+                              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 text-slate-500 hover:bg-white/10 hover:text-white transition-all disabled:opacity-20"
+                              title={(video.youtubeId || video.youtubeUrl) ? 'Sincronizar Cloud' : 'Lançar Foguete'}>
+                              <span className="material-symbols-outlined text-xl">{(video.youtubeId || video.youtubeUrl) ? 'sync' : 'rocket_launch'}</span>
+                            </button>
+                            {video.youtubeId && (
+                              <a href={video.youtubeUrl || `https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noopener noreferrer"
+                                className="w-10 h-10 flex items-center justify-center rounded-full bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 transition-all">
+                                <span className="material-symbols-outlined text-xl">open_in_new</span>
+                              </a>
+                            )}
+                            <button onClick={() => handleDelete(video.id!)} 
+                              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 text-slate-700 hover:bg-rose-500/10 hover:text-rose-500 transition-all opacity-0 group-hover:opacity-100" 
+                              disabled={isPublishing}>
+                              <span className="material-symbols-outlined text-xl">delete</span>
+                            </button>
                           </div>
                         </div>
-                      </div>
-
-                      {/* Col 3: Descrição textarea */}
-                      <div className={`p-2 border-r border-border-subtle ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <textarea data-field="description" className="w-full h-full bg-transparent border border-transparent hover:border-border-subtle focus:border-primary rounded text-xs p-1 resize-none"
-                          defaultValue={video.description} onChange={() => markModified(video.id!)} placeholder="Descrição do vídeo..." disabled={isPublishing} />
-                      </div>
-
-                      {/* Col 4: Status */}
-                      <div className={`p-2 border-r border-border-subtle flex items-center justify-center ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        <span className={`px-2 py-1 text-[10px] font-bold rounded uppercase tracking-wider ${statusBadge(video.status)}`}>
-                          {statusLabel[video.status] || video.status}
-                        </span>
-                      </div>
-
-                      {/* Col 5: Ações */}
-                      <div className={`p-2 flex items-center justify-center gap-1 ${isSelected ? 'bg-primary/10' : 'bg-surface-card'}`}>
-                        {(previewSrc || video.youtubeId) && (
-                          <button onClick={() => openPreview(video)}
-                            className="text-text-muted hover:text-primary transition-colors" title="Assistir">
-                            <span className="material-symbols-outlined text-lg">play_circle</span>
-                          </button>
-                        )}
-                        <button onClick={() => handlePublish(video)} disabled={isPublishing}
-                          className="text-text-muted hover:text-success transition-colors"
-                          title={(video.youtubeId || video.youtubeUrl) ? 'Atualizar no YouTube' : 'Enviar para o YouTube'}>
-                          <span className="material-symbols-outlined text-lg">{(video.youtubeId || video.youtubeUrl) ? 'sync' : 'publish'}</span>
-                        </button>
-                        {video.youtubeId && (
-                          <a href={video.youtubeUrl || `https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noopener noreferrer"
-                            className="text-text-muted hover:text-primary transition-colors" title="Abrir no YouTube">
-                            <span className="material-symbols-outlined text-lg">open_in_new</span>
-                          </a>
-                        )}
-                        <button onClick={() => handleDelete(video.id!)} className="text-text-muted hover:text-error transition-colors" disabled={isPublishing}>
-                          <span className="material-symbols-outlined text-lg">delete</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          <footer className="h-14 bg-surface-container border-t border-border-subtle px-6 flex items-center justify-between">
-            <div className="flex items-center gap-4 text-xs font-mono text-text-muted">
-              <span>Exibindo {videos.length} vídeos</span>
-              <span className="w-[1px] h-4 bg-border-subtle" />
-              <span className="text-primary">{selected.length} selecionados</span>
-              {modified.size > 0 && (
-                <><span className="w-[1px] h-4 bg-border-subtle" /><span className="text-warning">{modified.size} modificados</span></>
-              )}
-            </div>
-          </footer>
-        </>
-      )}
-
-      {modified.size > 0 && (
-        <div className="fixed bottom-8 right-8 z-50">
-          <button onClick={handleSave} disabled={saving}
-            className="flex items-center gap-3 bg-primary text-on-primary font-bold px-6 py-4 rounded-full shadow-2xl hover:bg-rocket-red-hover active:scale-95 transition-all disabled:opacity-50">
-            <span className="material-symbols-outlined">{saving ? 'sync' : 'save'}</span>
-            <span>{saving ? 'Salvando...' : 'Salvar Alterações'}</span>
-            <span className="bg-white/20 text-[10px] px-2 py-0.5 rounded-full">{modified.size}</span>
-          </button>
+              <footer className="h-20 bg-white/[0.02] border-t border-white/5 px-10 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-8">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Total Assets</span>
+                    <span className="text-lg font-bold text-white">{videos.length}</span>
+                  </div>
+                  <div className="h-8 w-[1px] bg-white/5" />
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Selected</span>
+                    <span className="text-lg font-bold text-rose-500">{selected.length}</span>
+                  </div>
+                  {modified.size > 0 && (
+                    <>
+                      <div className="h-8 w-[1px] bg-white/5" />
+                      <div className="flex flex-col">
+                        <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Pending Sync</span>
+                        <span className="text-lg font-bold text-orange-400">{modified.size}</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+                {modified.size > 0 && (
+                  <button onClick={handleSave} disabled={saving}
+                    className="flex items-center gap-4 bg-gradient-to-br from-rose-600 to-orange-500 text-white font-black px-10 py-3.5 rounded-2xl shadow-xl shadow-rose-500/30 hover:scale-105 active:scale-95 transition-all disabled:opacity-50 uppercase tracking-[0.2em] text-xs">
+                    <span className="material-symbols-outlined">{saving ? 'sync' : 'save'}</span>
+                    {saving ? 'Gravando Cluster...' : 'Confirmar Alterações'}
+                  </button>
+                )}
+              </footer>
+            </>
+          )}
         </div>
-      )}
+      </div>
+
 
       {/* Smart Schedule Dialog */}
       <SmartScheduleDialog
@@ -672,81 +735,76 @@ export default function EditorPage() {
 
       {/* Preview Modal */}
       {previewVideo && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70" onClick={closePreview}>
-          <div className="bg-surface-card rounded-xl border border-border-subtle w-full max-w-3xl mx-4 overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-border-subtle">
-              <h3 className="font-heading text-lg truncate mr-4">{previewVideo.title}</h3>
-              <button onClick={closePreview} className="text-text-muted hover:text-on-surface">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-950/95 animate-in fade-in duration-300" onClick={closePreview}>
+          <div className="bg-slate-900 rounded-[3rem] border border-white/10 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in zoom-in-95 duration-300" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-8 border-b border-white/5">
+              <div className="space-y-1">
+                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-500">Video Asset Preview</span>
+                <h3 className="font-heading text-2xl font-black text-white truncate max-w-2xl">{previewVideo.title}</h3>
+              </div>
+              <button onClick={closePreview} className="w-12 h-12 flex items-center justify-center bg-white/5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-all">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
-            <div className="p-4">
-              {objectUrls[previewVideo.id!] ? (
-                <video
-                  key={objectUrls[previewVideo.id!]}
-                  controls
-                  className="w-full aspect-video rounded-lg bg-black"
-                >
-                  <source src={objectUrls[previewVideo.id!]} />
-                </video>
-              ) : previewVideo.youtubeId && previewVideo.status === 'public' ? (
-                <div className="aspect-video rounded-lg overflow-hidden bg-black">
-                  <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${previewVideo.youtubeId}`}
-                    className="w-full h-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                </div>
-              ) : previewVideo.youtubeId ? (
-                <div className="aspect-video rounded-lg overflow-hidden bg-surface-container-highest relative group cursor-pointer"
-                  onClick={() => window.open(previewVideo.youtubeUrl || `https://www.youtube.com/watch?v=${previewVideo.youtubeId}`, '_blank')}>
-                  {previewVideo.thumbnailUrl ? (
-                    <img src={previewVideo.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+            <div className="p-8 flex gap-8 overflow-auto no-scrollbar">
+              <div className="flex-[3] space-y-6">
+                <div className="aspect-video rounded-3xl overflow-hidden bg-slate-900 border border-white/5 shadow-2xl">
+                  {objectUrls[previewVideo.id!] ? (
+                    <video key={objectUrls[previewVideo.id!]} controls className="w-full h-full object-contain">
+                      <source src={objectUrls[previewVideo.id!]} />
+                    </video>
+                  ) : previewVideo.youtubeId ? (
+                    <iframe src={`https://www.youtube-nocookie.com/embed/${previewVideo.youtubeId}`} className="w-full h-full" allowFullScreen />
                   ) : (
-                    <img src={`https://img.youtube.com/vi/${previewVideo.youtubeId}/mqdefault.jpg`} alt=""
-                      className="w-full h-full object-cover" />
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-4 text-slate-700">
+                      <span className="material-symbols-outlined text-6xl">videocam_off</span>
+                      <p className="text-xs font-bold uppercase tracking-widest">Media Link Lost</p>
+                    </div>
                   )}
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40 group-hover:bg-black/50 transition-colors">
-                    <span className="material-symbols-outlined text-6xl text-white drop-shadow-lg">play_circle</span>
-                    <span className="text-sm text-white font-bold drop-shadow">Assistir no YouTube</span>
-                    <span className="text-[11px] text-white/70">você está logado</span>
+                </div>
+                <div className="bg-white/5 p-6 rounded-3xl border border-white/5">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">Metadata Content</h4>
+                  <p className="text-sm text-slate-300 leading-relaxed font-light scrollbar-hide max-h-40 overflow-auto">
+                    {previewVideo.description || <span className="italic opacity-30">No description provided for this asset...</span>}
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex-1 space-y-4">
+                <div className="bg-white/5 p-6 rounded-3xl border border-white/5 space-y-6">
+                  <div>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-2">Sync Point</label>
+                    <div className="flex items-center gap-3">
+                      <span className={`w-3 h-3 rounded-full ${previewVideo.status === 'uploaded' ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]' : 'bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]'}`} />
+                      <span className="text-xs font-black text-white uppercase tracking-wider">{statusLabel[previewVideo.status]}</span>
+                    </div>
                   </div>
+                  <div>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-2">Transmission Date</label>
+                    <p className="text-sm font-mono font-bold text-white">
+                      {previewVideo.scheduledAt ? previewVideo.scheduledAt.toLocaleString('pt-BR') : 'Immediate Release'}
+                    </p>
+                  </div>
+                  {previewVideo.tags && (
+                    <div>
+                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-3">Index Tags</label>
+                      <div className="flex flex-wrap gap-2">
+                        {previewVideo.tags.map(t => (
+                          <span key={t} className="px-3 py-1 bg-white/5 border border-white/5 rounded-lg text-[10px] font-bold text-slate-400 capitalize">{t}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ) : previewVideo.youtubeUrl ? (
-                <div className="aspect-video rounded-lg bg-surface-container-highest flex flex-col items-center justify-center gap-3">
-                  <span className="material-symbols-outlined text-5xl text-text-muted">play_circle</span>
-                  <p className="text-sm text-text-muted">Arquivo local indisponível</p>
-                  <a href={previewVideo.youtubeUrl} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-bold bg-primary text-on-primary rounded-lg hover:bg-rocket-red-hover transition-all">
+                
+                {previewVideo.youtubeUrl && (
+                  <a href={previewVideo.youtubeUrl} target="_blank" rel="noopener noreferrer" 
+                    className="flex items-center justify-center gap-3 w-full py-4 bg-gradient-to-br from-rose-600 to-orange-500 rounded-2xl text-xs font-black text-white uppercase tracking-widest shadow-xl shadow-rose-500/20 hover:scale-[1.02] transition-all">
                     <span className="material-symbols-outlined text-sm">open_in_new</span>
-                    Assistir no YouTube
+                    View on YouTube
                   </a>
-                </div>
-              ) : (
-                <div className="aspect-video rounded-lg bg-surface-container-highest flex items-center justify-center">
-                  <span className="material-symbols-outlined text-6xl text-text-muted">play_circle</span>
-                </div>
-              )}
-            </div>
-            <div className="p-4 border-t border-border-subtle space-y-2 text-sm">
-              <p><span className="text-text-muted">Status:</span> {statusLabel[previewVideo.status] || previewVideo.status}</p>
-              {previewVideo.youtubeUrl && (
-                <p className="flex items-center gap-2">
-                  <span className="text-text-muted">YouTube:</span>
-                  <a href={previewVideo.youtubeUrl} target="_blank" rel="noopener noreferrer"
-                    className="text-primary hover:underline truncate">{previewVideo.youtubeUrl}</a>
-                </p>
-              )}
-              {previewVideo.scheduledAt && (
-                <p><span className="text-text-muted">Agendado:</span> {previewVideo.scheduledAt.toLocaleString('pt-BR')}</p>
-              )}
-              {previewVideo.description && (
-                <p><span className="text-text-muted">Descrição:</span> {previewVideo.description}</p>
-              )}
-              {previewVideo.tags && previewVideo.tags.length > 0 && (
-                <p><span className="text-text-muted">Tags:</span> {previewVideo.tags.join(', ')}</p>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </div>

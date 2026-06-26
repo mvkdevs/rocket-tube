@@ -69,63 +69,63 @@
 
 :root {
   --radius: 0.5rem;
-  --background: #0f131d;
-  --foreground: #dfe2f1;
-  --card: #1A1F2E;
-  --card-foreground: #dfe2f1;
-  --popover: #1A1F2E;
-  --popover-foreground: #dfe2f1;
-  --primary: #ffb3b6;
-  --primary-foreground: #68001a;
-  --secondary: #ec6a06;
-  --secondary-foreground: #fffaf9;
-  --muted: #171b26;
-  --muted-foreground: #CBD5E1;
-  --accent: #ec6a06;
-  --accent-foreground: #fffaf9;
-  --destructive: #EF4444;
-  --border: #2D3748;
-  --input: #2D3748;
-  --ring: #ffb3b6;
-  --chart-1: #ffb3b6;
-  --chart-2: #ec6a06;
-  --chart-3: #d0bcff;
-  --chart-4: #22C55E;
-  --chart-5: #3B82F6;
-  --sidebar: #0f131d;
-  --sidebar-foreground: #dfe2f1;
-  --sidebar-primary: #ffb3b6;
-  --sidebar-primary-foreground: #68001a;
-  --sidebar-accent: #ec6a06;
-  --sidebar-accent-foreground: #fffaf9;
-  --sidebar-border: #2D3748;
-  --sidebar-ring: #ffb3b6;
-  --text-muted: #CBD5E1;
-  --surface-card: #1A1F2E;
-  --surface-container: #1c1f2a;
-  --surface-container-high: #262a35;
-  --surface-container-highest: #313540;
-  --surface-container-low: #171b26;
-  --border-subtle: #2D3748;
-  --success: #22C55E;
-  --warning: #F59E0B;
-  --surface-dim: #0f131d;
-  --surface-bright: #353944;
-  --surface-variant: #313540;
-  --on-surface-variant: #e5bdbe;
-  --on-primary-container: #fffaf9;
+  --background: #020617;
+  --foreground: #f8fafc;
+  --card: #0f172a;
+  --card-foreground: #f8fafc;
+  --popover: #0f172a;
+  --popover-foreground: #f8fafc;
+  --primary: #e11d48;
+  --primary-foreground: #ffffff;
+  --secondary: #f97316;
+  --secondary-foreground: #ffffff;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #f97316;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.05);
+  --ring: #e11d48;
+  --chart-1: #e11d48;
+  --chart-2: #f97316;
+  --chart-3: #6366f1;
+  --chart-4: #22c55e;
+  --chart-5: #3b82f6;
+  --sidebar: #020617;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #e11d48;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f97316;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.05);
+  --sidebar-ring: #e11d48;
+  --text-muted: #94a3b8;
+  --surface-card: rgba(30, 41, 59, 0.4);
+  --surface-container: #0f172a;
+  --surface-container-high: #1e293b;
+  --surface-container-highest: #334155;
+  --surface-container-low: #020617;
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --surface-dim: #020617;
+  --surface-bright: #1e293b;
+  --surface-variant: #0f172a;
+  --on-surface-variant: #94a3b8;
+  --on-primary-container: #ffffff;
   --primary-container: #e11d48;
-  --secondary-container: #ec6a06;
-  --tertiary-container: #8354ee;
-  --tertiary: #d0bcff;
-  --rocket-red-hover: #BE123C;
-  --info: #3B82F6;
-  --error: #EF4444;
-  --error-container: #93000a;
+  --secondary-container: #f97316;
+  --tertiary-container: #6366f1;
+  --tertiary: #6366f1;
+  --rocket-red-hover: #be123c;
+  --info: #3b82f6;
+  --error: #ef4444;
+  --error-container: #7f1d1d;
 }
 
 .material-symbols-outlined {
-  font-family: 'Material Symbols Outlined';
+  font-family: "Material Symbols Outlined";
   font-weight: normal;
   font-style: normal;
   font-size: 24px;
@@ -137,7 +137,11 @@
   word-wrap: normal;
   direction: ltr;
   -webkit-font-smoothing: antialiased;
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 24;
 }
 
 ::-webkit-scrollbar {
@@ -148,11 +152,46 @@
   background: #0f131d;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2D3748;
+  background: #2d3748;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #313540;
+}
+
+@layer utilities {
+  .glass-card {
+    background: rgba(30, 41, 59, 0.4);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .text-gradient {
+    background: linear-gradient(135deg, #f43f5e 0%, #fb923c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .mesh-bg {
+    background-image:
+      radial-gradient(at 0% 0%, rgba(225, 29, 72, 0.1) 0px, transparent 50%),
+      radial-gradient(
+        at 100% 0%,
+        rgba(249, 115, 22, 0.07) 0px,
+        transparent 50%
+      ),
+      radial-gradient(
+        at 50% 100%,
+        rgba(99, 102, 241, 0.03) 0px,
+        transparent 50%
+      );
+  }
+
+  .glow-shadow-rose {
+    box-shadow: 0 0 20px rgba(225, 29, 72, 0.1);
+  }
 }
 
 @layer base {
