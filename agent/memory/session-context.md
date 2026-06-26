@@ -9,10 +9,10 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Data** | 17/06/2026 |
+| **Data** | 26/06/2026 |
 | **Agente** | OpenCode |
-| **Foco** | Planejamento de deploy Vercel |
-| **Próximo passo** | Publicar web app na Vercel (Next.js) |
+| **Foco** | Dashboard UI — Paginação, Calendário, Ícones, Tradução PT-BR |
+| **Próximo passo** | Deploy Vercel ou iniciar próximas tarefas do backlog |
 
 ---
 
@@ -22,7 +22,7 @@
 |---------|--------|
 | **Fase 0 (Setup Monorepo)** | ✅ Concluída |
 | **Fase 1 (API NestJS)** | ✅ Concluída |
-| **Fase 2 (App Web Next.js)** | 🟡 88% (editor+collapsible sidebar+responsive+YouTube API refinements+CATEGORY_IDS) |
+| **Fase 2 (App Web Next.js)** | 🟡 91% (dashboard+pagination+calendar+smart schedule + portuguese translate) |
 | **Fase 3 (Landing Page)** | ⏳ Pendente |
 
 ---
@@ -31,28 +31,14 @@
 
 | Commit | Descrição |
 |--------|-----------|
-| `012100d` | fix: hydration error no nome do usuario no SideNav |
-| `34ae498` | fix: corrige ConstraintError no cache + status uploading invalido |
-| `fac56e1` | fix: permite IPv4 externos no dev via allowedDevOrigins dinamico |
-| `4a4c18a` | fix: permite origens externas no dev com allowedDevOrigins |
-| `8f293b5` | fix: expoe dev server na rede com --hostname 0.0.0.0 |
-| `9ee13ff` | feat: cache das chamadas YouTube API no IndexedDB com TTL e parametro force para refresh manual |
+| `79fdc39` | feat: session 26/06 - dashboard pagination, calendar view, portuguese translate, hero-gradient fix |
+| `5973bce` | feat: replace hero-gradient with tailwind native gradient classes |
+| `a0c203c` | add root vercel.json with rootDirectory: code/web |
+| `662673b` | remove workspace dependencies: each project is now independent |
 
 ## Uncommitted Changes (sessão atual)
 
-### Agora (17/06)
-- `code/web/src/lib/schedule.ts` (novo) — módulo de schedule refatorado
-- `code/web/src/app/api/api-keys/` (novo) — API route server-side para validar chaves
-- `code/web/src/lib/api.ts` **deletado** — substituído pelo schedule.ts
-- `code/web/src/app/(app)/schedule/page.tsx` — refatorado para usar novo schedule.ts
-- `code/web/src/app/(app)/editor/page.tsx` — modificado
-- `code/web/src/app/(app)/api-keys/page.tsx` — modificado
-- `code/web/src/lib/youtube.ts` — modificado
-- `code/web/vercel.json` (novo) — config Vercel para o web
-- `.vercelignore` (novo) — raiz
-- `vercel.json` (raiz) — modificado
-- `code/web/package-lock.json` — atualizado
-- `pnpm-lock.yaml` — atualizado
+Nenhum — todos os changes foram commitados.
 
 ---
 
@@ -87,6 +73,18 @@ Paleta migrada para Material Design 3 dark mode:
 
 ## Últimas Features Implementadas
 
+### Sessão 26/06/2026
+- **Dashboard:** Paginação (10 itens/página) com navegação rosa
+- **Dashboard:** Modal de preview/detalhes do vídeo com player embed + metadados
+- **Dashboard:** Ícones de visibilidade nos vídeos (globo, olho cortado, link cortado, lápis)
+- **Dashboard:** Estilo premium glass-card + hero-gradient (agora nativo Tailwind)
+- **Calendário:** Página de calendário mensal com filtros tipo/visibilidade
+- **Calendário:** Limite de 2 vídeos/dia com botão "+N mais" para expandir
+- **Calendário:** Modal de detalhes com player, visibilidade, data, ações
+- **Tradução:** Todos os textos do sistema migrados para português (PT-BR)
+- **Hero-gradient:** Substituído classe custom por `bg-gradient-to-br from-rose-600 to-orange-500` (32 ocorrências em 8 arquivos)
+
+### Sessões Anteriores
 - **Cota YouTube removida** — `QUOTA_LIMIT`, `quotaUsed`, `loadQuota`, `saveQuota`, `costForPath`, `getQuota` eliminados
 - **YouTube API error handling** — `YouTubeError` class + retry com exponential backoff (429, 5xx)
 - **Grade de Edição redesenhada** — 5 colunas com sub-grid (thumb/título, categoria/agendamento), textarea descrição
@@ -105,11 +103,12 @@ Paleta migrada para Material Design 3 dark mode:
 
 - Upload + edição + agendamento são **100% locais** (IndexedDB)
 - Nada é publicado no YouTube diretamente do frontend (depende de confirmação do usuário)
-- Pendências Fase 2: Setup Wizard (2.5) e Testes E2E (2.9)
+- Pendências Fase 2: Setup Wizard (2.5), Testes E2E (2.9), Segurança .env
 - YouTube API `categoryId` precisa ser string numérica (`"20"`), não label
 - `publishAt` exige `privacyStatus: 'private'` e data futura
+- `hero-gradient` substituído por `bg-gradient-to-br from-rose-600 to-orange-500` (Tailwind v4 nativo) devido a problemas de especificidade com `@layer utilities`
 
-## Deploy Vercel — Planejado (17/06)
+## Deploy Vercel — Planejado
 
 ### Pendências para publicar
 1. 🚨 **Remover `code/web/.env` do git** — contém `GOOGLE_CLIENT_SECRET` e está trackeado

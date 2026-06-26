@@ -393,7 +393,7 @@ export default function DashboardPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={() => setPreviewVideo({ ...video, youtubeId: video.id, status: 'public' })}
+                    <button onClick={() => setPreviewVideo({ ...video, youtubeId: video.id, status: 'public', visibility: 'public' })}
                       className="w-10 h-10 flex items-center justify-center bg-rose-500/10 hover:bg-rose-500/20 rounded-full text-rose-500 transition-all">
                       <span className="material-symbols-outlined text-xl">play_circle</span>
                     </button>
@@ -578,8 +578,8 @@ export default function DashboardPage() {
                   <div>
                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-2">Ponto de Sincronização</label>
                     <div className="flex items-center gap-3">
-                      <span className={`w-3 h-3 rounded-full ${previewVideo.status === 'public' || (previewVideo as any).id?.videoId ? 'bg-emerald-500' : 'bg-rose-500'} shadow-lg`} />
-                      <span className="text-xs font-black text-white uppercase tracking-wider">{previewVideo.status === 'public' ? 'Público' : previewVideo.status === 'private' ? 'Privado' : previewVideo.status === 'unlisted' ? 'Não listado' : previewVideo.status === 'draft' ? 'Rascunho' : previewVideo.status || 'Publicado'}</span>
+                      <span className={`w-3 h-3 rounded-full ${(previewVideo.visibility || previewVideo.status) === 'public' ? 'bg-emerald-500' : 'bg-rose-500'} shadow-lg`} />
+                      <span className="text-xs font-black text-white uppercase tracking-wider">{previewVideo.visibility === 'public' ? 'Público' : previewVideo.visibility === 'private' ? 'Privado' : previewVideo.visibility === 'unlisted' ? 'Não listado' : previewVideo.visibility === 'scheduled' ? 'Agendado' : previewVideo.status === 'draft' ? 'Rascunho' : 'Publicado'}</span>
                     </div>
                   </div>
                   {(previewVideo.scheduledAt || (previewVideo as any).snippet?.publishedAt) && (

@@ -14,6 +14,7 @@ export interface Video {
   youtubeUrl?: string;
   category?: string;
   status: 'draft' | 'ready' | 'uploaded' | 'public' | 'queued' | 'quota_waiting' | 'failed';
+  visibility?: 'public' | 'private' | 'unlisted' | 'scheduled';
   scheduledAt?: Date;
   uploadedAt?: Date;
   completedAt?: Date;

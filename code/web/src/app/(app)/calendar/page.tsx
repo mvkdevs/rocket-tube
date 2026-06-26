@@ -78,7 +78,7 @@ export default function CalendarPage() {
             title: yt.snippet.title,
             description: yt.snippet.description,
             scheduledAt: new Date(yt.snippet.publishedAt),
-            status: (yt.status?.privacyStatus as Video['status']) || 'public',
+            visibility: yt.status?.privacyStatus || 'public',
             youtubeId: yt.id,
             thumbnailUrl: yt.snippet.thumbnails?.medium?.url,
             tags: yt.snippet.tags || [],
@@ -112,7 +112,7 @@ export default function CalendarPage() {
         if (!v.scheduledAt || !isSameDay(v.scheduledAt, day)) return false;
 
         // Apply filters
-        const visibility = v.status === 'public' ? 'public' : (v.status === 'ready' ? 'private' : 'draft');
+        const visibility = v.visibility || (v.status === 'public' ? 'public' : 'draft');
         const type = v.type || 'video';
 
         if (filterType !== 'all' && type !== filterType) return false;
@@ -302,9 +302,9 @@ export default function CalendarPage() {
                   <div>
                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-2">Visibilidade</label>
                     <div className="flex items-center gap-3">
-                      <span className={`w-3 h-3 rounded-full ${previewVideo.status === 'public' ? 'bg-emerald-500' : 'bg-rose-500'} shadow-lg`} />
+                      <span className={`w-3 h-3 rounded-full ${(previewVideo.visibility || previewVideo.status) === 'public' ? 'bg-emerald-500' : 'bg-rose-500'} shadow-lg`} />
                       <span className="text-xs font-black text-white uppercase tracking-wider">
-                        {previewVideo.status === 'public' ? 'Público' : previewVideo.status === 'private' ? 'Privado' : previewVideo.status === 'unlisted' ? 'Não listado' : 'Rascunho'}
+                        {previewVideo.visibility === 'public' ? 'Público' : previewVideo.visibility === 'private' ? 'Privado' : previewVideo.visibility === 'unlisted' ? 'Não listado' : previewVideo.visibility === 'scheduled' ? 'Agendado' : 'Rascunho'}
                       </span>
                     </div>
                   </div>

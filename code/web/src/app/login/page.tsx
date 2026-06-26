@@ -105,7 +105,7 @@ export default function LoginPage() {
 
           <p className="text-text-muted text-xs">
             Ao entrar, você concorda com nossos{' '}
-            <a className="text-primary hover:underline" href="#">Termos de Uso</a>.
+            <a className="text-primary hover:underline" href="/terms">Termos de Uso</a>.
           </p>
         </div>
       </main>

@@ -313,15 +313,21 @@ export default function LandingPage() {
             </div>
           </div>
           {[
-            { title: 'Plataforma', links: ['Recursos', 'Preços', 'API Docs', 'YouTube Pro'] },
-            { title: 'Comunidade', links: ['Blog', 'Sucesso do Criador', 'Suporte'] },
-            { title: 'Legal', links: ['Privacidade', 'Termos', 'Segurança'] },
+            { title: 'Plataforma', links: [{ label: 'Recursos', href: '/features' }, { label: 'Preços', href: '/pricing' }] },
+            { title: 'Comunidade', links: [{ label: 'Depoimentos', onClick: 'testimonials' }, { label: 'Suporte', href: 'mailto:mvk.devs@gmail.com?subject=ROCKET%20TUBE%20SUPPORT' }] },
+            { title: 'Legal', links: [{ label: 'Privacidade', href: '/privacy' }, { label: 'Termos', href: '/terms' }] },
           ].map((col, i) => (
             <div key={i} className="space-y-8">
               <h4 className="text-white font-bold tracking-tight">{col.title}</h4>
               <ul className="space-y-4 text-slate-500 text-sm font-light">
                 {col.links.map((link, j) => (
-                  <li key={j}><a className="hover:text-rose-500 transition-colors" href="#">{link}</a></li>
+                  <li key={j}>
+                    {link.onClick ? (
+                      <button onClick={() => scrollTo(link.onClick!)} className="hover:text-rose-500 transition-colors text-sm font-light text-slate-500">{link.label}</button>
+                    ) : (
+                      <a className="hover:text-rose-500 transition-colors" href={link.href}>{link.label}</a>
+                    )}
+                  </li>
                 ))}
               </ul>
             </div>
