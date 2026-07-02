@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { db, type Video } from '@/lib/db';
 import { youtube } from '@/lib/youtube';
+import { tiktok, hasTikTokToken } from '@/lib/tiktok';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 import { SmartScheduleDialog } from '@/components/smart-schedule-dialog';
@@ -61,7 +62,9 @@ export default function EditorPage() {
   const [videos, setVideos] = useState<Video[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<number[]>([]);
+  const [videoTargets, setVideoTargets] = useState<Record<number, 'youtube' | 'tiktok' | 'both'>>({});
   const [modified, setModified] = useState<Set<number>>(new Set());
+  const [gridKey, setGridKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [alerts, setAlerts] = useState<string[]>([]);
   const [publishing, setPublishing] = useState<number | null>(null);
@@ -71,12 +74,12 @@ export default function EditorPage() {
   const [previewVideo, setPreviewVideo] = useState<Video | null>(null);
   const objectUrlsRef = useRef<Record<number, string>>({});
   const thumbUrlsRef = useRef<Record<number, string>>({});
-  const [bulkAction, setBulkAction] = useState<'tags' | 'category' | 'schedule' | null>(null);
+  const [bulkAction, setBulkAction] = useState<'tags' | 'category' | 'schedule' | 'platform' | null>(null);
   const [showSmartDialog, setShowSmartDialog] = useState(false);
   const [bulkTagValue, setBulkTagValue] = useState('');
   const [bulkCategoryValue, setBulkCategoryValue] = useState('');
   const [bulkDateValue, setBulkDateValue] = useState('');
-  const [gridKey, setGridKey] = useState(0);
+  const [bulkPlatformValue, setBulkPlatformValue] = useState<'youtube' | 'tiktok' | 'both'>('youtube');
   const [thumbErrors, setThumbErrors] = useState<Record<number, number>>({});
 
   const applyBulkAction = async () => {
@@ -92,10 +95,20 @@ export default function EditorPage() {
     } else if (bulkAction === 'schedule') {
       if (!bulkDateValue) return;
       updates.scheduledAt = new Date(bulkDateValue);
+    } else if (bulkAction === 'platform') {
+      updates.publishTarget = bulkPlatformValue;
     } else return;
 
     for (const id of selected) {
       await db.videos.update(id, updates);
+    }
+
+    if (bulkAction === 'platform') {
+      setVideoTargets(prev => {
+        const next = { ...prev };
+        selected.forEach(id => { next[id] = bulkPlatformValue; });
+        return next;
+      });
     }
 
     setModified(prev => {
@@ -107,6 +120,7 @@ export default function EditorPage() {
     setBulkTagValue('');
     setBulkCategoryValue('');
     setBulkDateValue('');
+    setBulkPlatformValue('youtube');
     setAlerts(prev => [...prev, `${selected.length} vídeo(s) atualizado(s) em massa.`]);
     await loadVideos();
   };
@@ -116,6 +130,9 @@ export default function EditorPage() {
       const all = await db.videos.toArray();
       setVideos(all);
       setThumbErrors({});
+      const targets: Record<number, 'youtube' | 'tiktok' | 'both'> = {};
+      all.forEach(v => { if (v.id !== undefined && v.publishTarget) targets[v.id] = v.publishTarget; });
+      setVideoTargets(targets);
 
       console.log('=== VÍDEOS CARREGADOS NO GRID ===');
       console.table(all.map(v => ({
@@ -207,11 +224,13 @@ export default function EditorPage() {
       const desc = (el.querySelector('[data-field="description"]') as HTMLTextAreaElement)?.value;
       const category = (el.querySelector('[data-field="category"]') as HTMLSelectElement)?.value;
       const scheduledRaw = (el.querySelector('[data-field="scheduled"]') as HTMLInputElement)?.value;
+      const target = videoTargets[id];
       await db.videos.update(id, {
         ...(title !== undefined && { title }),
         ...(desc !== undefined && { description: desc }),
         ...(category !== undefined && { category }),
         ...(scheduledRaw ? { scheduledAt: new Date(scheduledRaw) } : {}),
+        ...(target ? { publishTarget: target } : {}),
         updatedAt: new Date(),
       });
     }
@@ -270,17 +289,24 @@ export default function EditorPage() {
   const handlePublish = async (video: Video) => {
     if (publishing || video.id === undefined) return;
 
-    const needsUpload = !video.youtubeId && !video.youtubeUrl;
+    const target = videoTargets[video.id!] || 'youtube';
+    const shouldUploadYT = target === 'youtube' || target === 'both';
+    const shouldUploadTT = (target === 'tiktok' || target === 'both') && hasTikTokToken();
 
-    if (needsUpload) {
+    const needsYTUpload = shouldUploadYT && !video.youtubeId && !video.youtubeUrl;
+    const needsYTUpdate = shouldUploadYT && (!!video.youtubeId || !!video.youtubeUrl);
+    const needsTTUpload = shouldUploadTT && !video.tiktokId;
+
+    setPublishing(video.id);
+    setPublishProgress(prev => ({ ...prev, [video.id!]: 0 }));
+
+    if (needsYTUpload) {
       const file = video.file;
       if (!file) {
         setAlerts(prev => [...prev, `Vídeo "${video.title}" sem arquivo disponível. Refaça o upload.`]);
+        setPublishing(null);
         return;
       }
-
-      setPublishing(video.id);
-      setPublishProgress(prev => ({ ...prev, [video.id!]: 0 }));
 
       try {
         const result = await youtube.uploadVideo(
@@ -299,7 +325,6 @@ export default function EditorPage() {
         );
 
         const youtubeUrl = `https://www.youtube.com/watch?v=${result.id}`;
-
         const videoDetails = await youtube.getVideoStats(result.id);
         const thumbUrl = videoDetails?.snippet?.thumbnails?.default?.url || `https://img.youtube.com/vi/${result.id}/mqdefault.jpg`;
 
@@ -314,13 +339,11 @@ export default function EditorPage() {
 
         setAlerts(prev => [...prev, `"${video.title}" enviado ao YouTube! ${youtubeUrl}`]);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Erro ao publicar';
+        const msg = err instanceof Error ? err.message : 'Erro ao publicar no YouTube';
         await db.videos.update(video.id, { status: 'failed', errorMessage: msg, updatedAt: new Date() });
-        setAlerts(prev => [...prev, `Falha ao enviar "${video.title}": ${msg}`]);
+        setAlerts(prev => [...prev, `Falha ao enviar "${video.title}" ao YouTube: ${msg}`]);
       }
-    } else {
-      setPublishing(video.id);
-
+    } else if (needsYTUpdate) {
       try {
         const publishAt = video.scheduledAt && new Date(video.scheduledAt) > new Date()
           ? new Date(video.scheduledAt).toISOString()
@@ -341,18 +364,52 @@ export default function EditorPage() {
         const videoDetails = await youtube.getVideoStats(video.youtubeId!).catch(() => null);
         const thumbUrl = videoDetails?.snippet?.thumbnails?.default?.url || video.thumbnailUrl;
 
-        const updates: Partial<Video> & { updatedAt: Date } = {
-          status: 'uploaded',
-          updatedAt: new Date(),
-        };
+        const updates: Partial<Video> & { updatedAt: Date } = { status: 'uploaded', updatedAt: new Date() };
         if (thumbUrl) updates.thumbnailUrl = thumbUrl;
 
         await db.videos.update(video.id, updates);
-
         setAlerts(prev => [...prev, `"${video.title}" atualizado no YouTube!`]);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Erro ao atualizar';
-        setAlerts(prev => [...prev, `Falha ao atualizar "${video.title}": ${msg}`]);
+        const msg = err instanceof Error ? err.message : 'Erro ao atualizar no YouTube';
+        setAlerts(prev => [...prev, `Falha ao atualizar "${video.title}" no YouTube: ${msg}`]);
+      }
+    }
+
+    if (needsTTUpload) {
+      const file = video.file;
+      if (!file) {
+        setAlerts(prev => [...prev, `Vídeo "${video.title}" sem arquivo para TikTok.`]);
+        setPublishing(null);
+        return;
+      }
+
+      try {
+        const result = await tiktok.uploadVideo(
+          file,
+          {
+            title: video.title,
+            description: video.description,
+          },
+          (progress) => {
+            setPublishProgress(prev => ({ ...prev, [video.id!]: progress }));
+          },
+        );
+
+        const tiktokUrl = `https://www.tiktok.com/@user/video/${result.id}`;
+
+        await db.videos.update(video.id, {
+          tiktokId: result.id,
+          tiktokUrl,
+          status: 'uploaded',
+          uploadedAt: new Date(),
+          updatedAt: new Date(),
+        });
+
+        setAlerts(prev => [...prev, `"${video.title}" publicado no TikTok! ${tiktokUrl}`]);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Erro ao publicar no TikTok';
+        await db.videos.update(video.id, { status: 'failed', errorMessage: msg, updatedAt: new Date() });
+        setAlerts(prev => [...prev, `Falha ao publicar "${video.title}" no TikTok: ${msg}`]);
       }
     }
 
@@ -362,17 +419,10 @@ export default function EditorPage() {
   };
 
   const handlePublishSelected = async () => {
-    const toUpload = videos.filter(v => selected.includes(v.id!) && !v.youtubeId && !v.youtubeUrl);
-    const toUpdate = videos.filter(v => selected.includes(v.id!) && (!!v.youtubeId || !!v.youtubeUrl));
-    if (!toUpload.length && !toUpdate.length) {
-      setAlerts(prev => [...prev, `Nenhum vídeo selecionado precisa de ação. Selecione vídeos sem URL do YouTube para enviar, ou com URL para atualizar.`]);
-      return;
-    }
+    const toPublish = videos.filter(v => selected.includes(v.id!));
+    if (!toPublish.length) return;
 
-    for (const v of toUpload) {
-      await handlePublish(v);
-    }
-    for (const v of toUpdate) {
+    for (const v of toPublish) {
       await handlePublish(v);
     }
   };
@@ -469,6 +519,11 @@ export default function EditorPage() {
                   disabled={!selected.length}>
                   <span className="material-symbols-outlined text-sm">calendar_month</span>Agendar
                 </button>
+                <button onClick={() => { if (selected.length) setBulkAction(bulkAction === 'platform' ? null : 'platform'); }}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-widest transition-all ${bulkAction === 'platform' ? 'bg-gradient-to-br from-rose-600 to-orange-500 text-white shadow-lg shadow-rose-500/30' : 'bg-white/5 border border-white/10 text-slate-400 hover:bg-white/10'}`}
+                  disabled={!selected.length}>
+                  <span className="material-symbols-outlined text-sm">sync_alt</span>Platform
+                </button>
                 <button onClick={() => { if (selected.length) setShowSmartDialog(true); }}
                   className="flex items-center gap-2 px-5 py-2.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-full text-xs font-black uppercase tracking-widest hover:bg-indigo-500/20 transition-all"
                   disabled={!selected.length}>
@@ -494,7 +549,7 @@ export default function EditorPage() {
               </button>
               <button onClick={handlePublishSelected} disabled={publishing !== null || selected.length === 0}
                 className="px-10 py-3 text-xs font-black bg-gradient-to-br from-rose-600 to-orange-500 text-white rounded-full shadow-xl shadow-rose-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-3 disabled:opacity-30 uppercase tracking-widest">
-                <span className="material-symbols-outlined text-sm">publish</span>Push to YouTube
+                <span className="material-symbols-outlined text-sm">publish</span>Publicar ({selected.length})
               </button>
             </div>
           </div>
@@ -537,11 +592,26 @@ export default function EditorPage() {
                   </div>
                 </>
               )}
+              {bulkAction === 'platform' && (
+                <>
+                  <div className="flex-1 space-y-2">
+                    <label className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest ml-1">Plataforma de Publicação</label>
+                    <div className="flex gap-3">
+                      {(['youtube', 'tiktok', 'both'] as const).map(p => (
+                        <button key={p} onClick={() => setBulkPlatformValue(p)}
+                          className={`flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest transition-all border ${bulkPlatformValue === p ? 'bg-gradient-to-br from-rose-600 to-orange-500 text-white border-transparent shadow-lg shadow-rose-500/20' : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'}`}>
+                          {p === 'youtube' ? 'YouTube' : p === 'tiktok' ? 'TikTok' : 'Ambos'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
               <div className="flex gap-4 self-end h-12">
                 <button onClick={() => setBulkAction(null)}
                   className="px-6 py-2 text-sm font-bold text-slate-400 hover:text-white transition-colors">Cancelar</button>
                 <button onClick={applyBulkAction} 
-                  disabled={bulkAction === 'tags' && !bulkTagValue || bulkAction === 'category' && !bulkCategoryValue || bulkAction === 'schedule' && !bulkDateValue}
+                  disabled={bulkAction === 'tags' && !bulkTagValue || bulkAction === 'category' && !bulkCategoryValue || bulkAction === 'schedule' && !bulkDateValue || bulkAction === 'platform' && !bulkPlatformValue}
                   className="bg-gradient-to-br from-rose-600 to-orange-500 px-8 py-2 rounded-2xl text-xs font-black text-white uppercase tracking-widest shadow-lg shadow-rose-500/20 disabled:opacity-30">
                   Confirmar
                 </button>
@@ -562,14 +632,15 @@ export default function EditorPage() {
             <>
               <div className="flex-1 overflow-auto no-scrollbar">
                 <div key={gridKey} className="min-w-[1200px]">
-                  <div className="grid grid-cols-[60px_2fr_2fr_120px_120px] sticky top-0 z-30 bg-white/5 backdrop-blur-3xl border-b border-white/5">
+                  <div className="grid grid-cols-[60px_2fr_2fr_100px_100px_100px] sticky top-0 z-30 bg-white/5 backdrop-blur-3xl border-b border-white/5">
                     <div className="p-4 flex justify-center items-center">
                       <input type="checkbox" className="w-5 h-5 rounded-lg border-white/10 bg-white/5 text-rose-500 focus:ring-rose-500 cursor-pointer"
                         checked={videos.length > 0 && selected.length === videos.length} onChange={selectAll} />
                     </div>
                     <div className="p-4 font-mono text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em]">Asset Information</div>
                     <div className="p-4 font-mono text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em]">Context & Metadata</div>
-                    <div className="p-4 font-mono text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] text-center">Cloud Status</div>
+                    <div className="p-4 font-mono text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] text-center">Status</div>
+                    <div className="p-4 font-mono text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] text-center">Platform</div>
                     <div className="p-4 font-mono text-[10px] text-slate-500 font-bold uppercase tracking-[0.2em] text-center">Pipeline</div>
                   </div>
 
@@ -585,7 +656,7 @@ export default function EditorPage() {
                       return (
                         <div key={video.id}
                           data-video-id={video.id}
-                          className={`grid grid-cols-[60px_2fr_2fr_120px_120px] transition-all group ${isSelected ? 'bg-rose-500/[0.07]' : 'hover:bg-white/[0.02]'}`}
+                           className={`grid grid-cols-[60px_2fr_2fr_100px_100px_100px] transition-all group ${isSelected ? 'bg-rose-500/[0.07]' : 'hover:bg-white/[0.02]'}`}
                         >
                           {/* Col 1: Checkbox */}
                           <div className="p-4 flex justify-center items-center border-r border-white/5">
@@ -659,28 +730,49 @@ export default function EditorPage() {
                             </span>
                           </div>
 
-                          {/* Col 5: Ações */}
-                          <div className="p-4 flex items-center justify-center gap-3">
+                          {/* Col 5: Platform */}
+                          <div className="p-4 flex items-center justify-center border-r border-white/5">
+                            <div className="flex flex-col items-center gap-1">
+                              <button onClick={() => {
+                                const current = videoTargets[video.id!] || 'youtube';
+                                const next = current === 'youtube' ? 'tiktok' : current === 'tiktok' ? 'both' : 'youtube';
+                                setVideoTargets(prev => ({ ...prev, [video.id!]: next }));
+                                markModified(video.id!);
+                              }} disabled={isPublishing}
+                                className={`w-8 h-8 flex items-center justify-center rounded-full text-xs transition-all ${(videoTargets[video.id!] || 'youtube') === 'tiktok' ? 'bg-[#ff0050]/10 text-[#ff0050]' : (videoTargets[video.id!] || 'youtube') === 'both' ? 'bg-gradient-to-br from-rose-500/10 to-[#ff0050]/10 text-white' : 'bg-white/5 text-slate-500 hover:text-rose-500'}`}
+                                title={(videoTargets[video.id!] || 'youtube') === 'youtube' ? 'YouTube' : (videoTargets[video.id!] || 'youtube') === 'tiktok' ? 'TikTok' : 'YouTube + TikTok'}>
+                                <span className="material-symbols-outlined text-lg">
+                                  {(videoTargets[video.id!] || 'youtube') === 'tiktok' ? 'music_note' : (videoTargets[video.id!] || 'youtube') === 'both' ? 'sync_alt' : 'smart_display'}
+                                </span>
+                              </button>
+                              <span className="text-[8px] font-black uppercase tracking-widest text-slate-600">
+                                {(videoTargets[video.id!] || 'youtube') === 'youtube' ? 'YT' : (videoTargets[video.id!] || 'youtube') === 'tiktok' ? 'TT' : 'YT+TT'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Col 6: Ações */}
+                          <div className="p-4 flex items-center justify-center gap-2">
                             <button onClick={() => setPreviewVideo(video)}
-                              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-500 transition-all"
+                              className="w-9 h-9 flex items-center justify-center rounded-full bg-white/5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-500 transition-all"
                               title="Visualizar Asset">
-                              <span className="material-symbols-outlined text-xl">play_circle</span>
+                              <span className="material-symbols-outlined text-lg">play_circle</span>
                             </button>
                             <button onClick={() => handlePublish(video)} disabled={isPublishing}
-                              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 text-slate-500 hover:bg-white/10 hover:text-white transition-all disabled:opacity-20"
+                              className="w-9 h-9 flex items-center justify-center rounded-full bg-white/5 text-slate-500 hover:bg-white/10 hover:text-white transition-all disabled:opacity-20"
                               title={(video.youtubeId || video.youtubeUrl) ? 'Sincronizar Cloud' : 'Lançar Foguete'}>
-                              <span className="material-symbols-outlined text-xl">{(video.youtubeId || video.youtubeUrl) ? 'sync' : 'rocket_launch'}</span>
+                              <span className="material-symbols-outlined text-lg">{(video.youtubeId || video.youtubeUrl) ? 'sync' : 'rocket_launch'}</span>
                             </button>
                             {video.youtubeId && (
                               <a href={video.youtubeUrl || `https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noopener noreferrer"
-                                className="w-10 h-10 flex items-center justify-center rounded-full bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 transition-all">
-                                <span className="material-symbols-outlined text-xl">open_in_new</span>
+                                className="w-9 h-9 flex items-center justify-center rounded-full bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 transition-all">
+                                <span className="material-symbols-outlined text-lg">open_in_new</span>
                               </a>
                             )}
                             <button onClick={() => handleDelete(video.id!)} 
-                              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 text-slate-700 hover:bg-rose-500/10 hover:text-rose-500 transition-all opacity-0 group-hover:opacity-100" 
+                              className="w-9 h-9 flex items-center justify-center rounded-full bg-white/5 text-slate-700 hover:bg-rose-500/10 hover:text-rose-500 transition-all opacity-0 group-hover:opacity-100" 
                               disabled={isPublishing}>
-                              <span className="material-symbols-outlined text-xl">delete</span>
+                              <span className="material-symbols-outlined text-lg">delete</span>
                             </button>
                           </div>
                         </div>

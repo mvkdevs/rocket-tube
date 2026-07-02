@@ -31,6 +31,7 @@
 
 | Commit | Descrição |
 |--------|-----------|
+| `88326ca` | feat: legal/public pages (terms, privacy, features, pricing) + visibility field + fix voltar links |
 | `79fdc39` | feat: session 26/06 - dashboard pagination, calendar view, portuguese translate, hero-gradient fix |
 | `5973bce` | feat: replace hero-gradient with tailwind native gradient classes |
 | `a0c203c` | add root vercel.json with rootDirectory: code/web |
@@ -83,6 +84,11 @@ Paleta migrada para Material Design 3 dark mode:
 - **Calendário:** Modal de detalhes com player, visibilidade, data, ações
 - **Tradução:** Todos os textos do sistema migrados para português (PT-BR)
 - **Hero-gradient:** Substituído classe custom por `bg-gradient-to-br from-rose-600 to-orange-500` (32 ocorrências em 8 arquivos)
+- **Páginas públicas:** `/terms`, `/privacy`, `/features`, `/pricing` criadas
+- **Visibility:** Novo campo `Video.visibility` separado de `status` para YouTube privacyStatus
+- **Footer:** Removido API Docs; Depoimentos scrolla `#testimonials`; Suporte → mailto
+- **Login:** Link "Termos de Uso" corrigido para `/terms`
+- **Botões Voltar:** Todos agora usam `history.back()` com fallback para `/`
 
 ### Sessões Anteriores
 - **Cota YouTube removida** — `QUOTA_LIMIT`, `quotaUsed`, `loadQuota`, `saveQuota`, `costForPath`, `getQuota` eliminados

@@ -1,13 +1,23 @@
 'use client';
 
 import { useAuth } from '@/lib/auth';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { db } from '@/lib/db';
+import { tiktok, getTikTokUser, setTikTokUser, setTikTokToken, clearTikTokToken, hasTikTokToken } from '@/lib/tiktok';
 
 export default function SettingsPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center min-h-[60vh]"><div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" /></div>}>
+      <SettingsContent />
+    </Suspense>
+  );
+}
+
+function SettingsContent() {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -19,12 +29,47 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [mounted, setMounted] = useState(false);
+  const [tikTokUser, setTikTokUserState] = useState<{ id: string; name: string; avatar: string } | null>(null);
+  const [tikTokConnected, setTikTokConnected] = useState(false);
+  const [tikTokStatus, setTikTokStatus] = useState<'idle' | 'connecting' | 'success' | 'error'>('idle');
+  const [tikTokStatusMsg, setTikTokStatusMsg] = useState('');
 
   useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login');
   }, [user, loading, router]);
+
+  useEffect(() => {
+    const tiktokResult = searchParams.get('tiktok');
+    const accessToken = searchParams.get('token');
+    const refreshToken = searchParams.get('refresh');
+    const userName = searchParams.get('userName');
+    const userAvatar = searchParams.get('userAvatar');
+    const userId = searchParams.get('userId');
+
+    if (tiktokResult === 'success' && accessToken) {
+      setTikTokToken(accessToken, refreshToken || undefined);
+      setTikTokUser({ id: userId || 'tiktok-user', name: userName || 'TikTok User', avatar: userAvatar || '' });
+      setTikTokUserState({ id: userId || 'tiktok-user', name: userName || 'TikTok User', avatar: userAvatar || '' });
+      setTikTokConnected(true);
+      setTikTokStatus('success');
+      setTikTokStatusMsg('Conta TikTok conectada com sucesso!');
+      router.replace('/settings');
+    } else if (tiktokResult === 'error') {
+      setTikTokStatus('error');
+      setTikTokStatusMsg(searchParams.get('reason') || 'Erro ao conectar TikTok.');
+      router.replace('/settings');
+    }
+  }, [searchParams, router]);
+
+  useEffect(() => {
+    if (hasTikTokToken()) {
+      setTikTokConnected(true);
+      const stored = getTikTokUser();
+      if (stored) setTikTokUserState(stored);
+    }
+  }, []);
 
   useEffect(() => {
     if (!mounted || !user) return;
@@ -141,6 +186,88 @@ export default function SettingsPage() {
             <button className="w-full py-2 border border-primary text-primary hover:bg-primary/10 rounded-lg text-sm font-bold transition-all">
               Validar Conexão
             </button>
+          </div>
+        </section>
+
+        {/* TikTok Connection */}
+        <section className="bg-surface-card border border-border-subtle rounded-xl p-6 flex flex-col">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-lg bg-[#ff0050]/10 flex items-center justify-center text-[#ff0050]">
+              <span className="material-symbols-outlined">music_note</span>
+            </div>
+            <h3 className="font-heading text-xl">TikTok</h3>
+          </div>
+          <div className="space-y-5 flex-1">
+            {tikTokConnected && tikTokUser ? (
+              <div className="flex items-center gap-4 p-4 rounded-lg bg-surface-container-low">
+                <div className="w-12 h-12 rounded-full bg-slate-700 flex items-center justify-center overflow-hidden">
+                  {tikTokUser.avatar ? (
+                    <img src={tikTokUser.avatar} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="material-symbols-outlined text-slate-400">person</span>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-bold text-on-surface">{tikTokUser.name}</p>
+                  <p className="text-xs text-text-muted">Conta conectada</p>
+                </div>
+                <span className="flex items-center gap-1 text-success text-xs">
+                  <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
+                  Conectado
+                </span>
+              </div>
+            ) : (
+              <div className="p-4 rounded-lg bg-surface-container-low">
+                <p className="text-sm text-text-muted mb-1">Conecte sua conta TikTok para publicar vídeos diretamente do RocketTube.</p>
+                <p className="text-xs text-text-muted/60">Escopos: perfil, upload e publicação de vídeos.</p>
+              </div>
+            )}
+
+            {tikTokStatus === 'error' && (
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-error-container/10 text-error text-xs">
+                <span className="material-symbols-outlined text-sm">error</span>
+                {tikTokStatusMsg}
+              </div>
+            )}
+
+            {tikTokStatus === 'success' && (
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 text-success text-xs">
+                <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
+                {tikTokStatusMsg}
+              </div>
+            )}
+          </div>
+          <div className="mt-6">
+            {tikTokConnected ? (
+              <button
+                onClick={() => {
+                  clearTikTokToken();
+                  setTikTokConnected(false);
+                  setTikTokUserState(null);
+                  setTikTokStatus('idle');
+                  setTikTokStatusMsg('');
+                }}
+                className="w-full py-2 border border-error/50 text-error hover:bg-error/10 rounded-lg text-sm font-bold transition-all"
+              >
+                Desconectar TikTok
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  setTikTokStatus('connecting');
+                  try {
+                    window.location.href = tiktok.getRedirectUrl();
+                  } catch {
+                    setTikTokStatus('error');
+                    setTikTokStatusMsg('TIKTOK_CLIENT_KEY não configurado nas variáveis de ambiente.');
+                  }
+                }}
+                disabled={tikTokStatus === 'connecting'}
+                className="w-full py-2 bg-[#ff0050] hover:bg-[#ff0050]/90 text-white rounded-lg text-sm font-bold transition-all disabled:opacity-50"
+              >
+                {tikTokStatus === 'connecting' ? 'Conectando...' : 'Conectar TikTok'}
+              </button>
+            )}
           </div>
         </section>
 

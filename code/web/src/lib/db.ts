@@ -3,6 +3,7 @@ import Dexie, { type EntityTable } from 'dexie';
 export interface Video {
   id?: number;
   youtubeId?: string;
+  tiktokId?: string;
   title: string;
   description: string;
   tags: string[];
@@ -12,9 +13,11 @@ export interface Video {
   thumbnailFile?: File;
   thumbnailUrl?: string;
   youtubeUrl?: string;
+  tiktokUrl?: string;
   category?: string;
   status: 'draft' | 'ready' | 'uploaded' | 'public' | 'queued' | 'quota_waiting' | 'failed';
   visibility?: 'public' | 'private' | 'unlisted' | 'scheduled';
+  publishTarget?: 'youtube' | 'tiktok' | 'both';
   scheduledAt?: Date;
   uploadedAt?: Date;
   completedAt?: Date;
@@ -70,17 +73,11 @@ db.version(2).stores({
   cache: '++id, &key',
 });
 
-db.version(3).stores({
+db.version(4).stores({
+  videos: '++id, youtubeId, tiktokId, status, scheduledAt, createdAt',
+  scheduleRules: '++id, enabled',
+  apiKeys: '++id, name',
   cache: '++id, &key',
-}).upgrade(async (tx) => {
-  const entries = await tx.table('cache').toArray();
-  const seen = new Set<string>();
-  for (const entry of entries) {
-    if (seen.has(entry.key)) {
-      await tx.table('cache').delete(entry.id!);
-    }
-    seen.add(entry.key);
-  }
 });
 
 export { db };

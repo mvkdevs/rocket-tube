@@ -57,10 +57,10 @@
 
 | Métrica | Valor |
 |---------|-------|
-| **Commits** | 25+ (de `023124a` a `79fdc39`) |
-| **Arquivos de código** | ~80+ (API + Web + pacotes) |
-| **Código escrito** | ~8.5k+ linhas (TypeScript) |
-| **Fase atual** | Fase 2 — App Web Dashboard (~91%) |
+| **Commits** | 26+ (de `023124a` a `88326ca`) |
+| **Arquivos de código** | ~85+ (API + Web + pacotes) |
+| **Código escrito** | ~9k+ linhas (TypeScript) |
+| **Fase atual** | Fase 2 — App Web Dashboard (~92%) |
 | **Pacotes** | api, web, shared, ui, config |
 | **DB** | SQLite (`code/api/data/rocket-tube.db`) + IndexedDB (navegador) |
 | **Entidades** | User, ApiKey, Video, ScheduleRule |
