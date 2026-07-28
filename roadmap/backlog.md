@@ -156,7 +156,7 @@ code/web/src/app/
 | 2.2 | Auth context + Google OAuth (lazy init, JWT) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` + `5bd0ace` |
 | 2.3 | API client + pages (login, dashboard, api-keys, upload) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` |
 | 2.4 | Design system CSS vars (Rocket Red, Blast Orange, Cosmic Purple) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` |
-| 2.5 | Setup Wizard (tutorial + formulário API Key) | Pendente | — | — | — |
+| 2.5 | Setup Wizard (tutorial + formulário API Key) | ✅ | 11/07/2026 | 28/07/2026 | `d73c095` |
 | 2.6 | Grade de Edição (tabela editável: título, descrição, tags) | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` |
 | 2.7 | Agendamento (regra "postar X a cada Y dias") | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` |
 | 2.8 | Upload multi-arquivo (drag & drop múltiplos) | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` |

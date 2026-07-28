@@ -9,10 +9,10 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Data** | 26/06/2026 |
+| **Data** | 28/07/2026 |
 | **Agente** | OpenCode |
-| **Foco** | Dashboard UI — Paginação, Calendário, Ícones, Tradução PT-BR |
-| **Próximo passo** | Deploy Vercel ou iniciar próximas tarefas do backlog |
+| **Foco** | TikTok OAuth v2 (PKCE), Wizard redesign, Multi-provider auth, Thumbnail system |
+| **Próximo passo** | Implementar sistema de thumbnails (editor + templates) |
 
 ---
 
@@ -22,7 +22,7 @@
 |---------|--------|
 | **Fase 0 (Setup Monorepo)** | ✅ Concluída |
 | **Fase 1 (API NestJS)** | ✅ Concluída |
-| **Fase 2 (App Web Next.js)** | 🟡 91% (dashboard+pagination+calendar+smart schedule + portuguese translate) |
+| **Fase 2 (App Web Next.js)** | 🟡 ~85% (wizard pronto, falta thumbnail system + testes) |
 | **Fase 3 (Landing Page)** | ⏳ Pendente |
 
 ---
@@ -31,6 +31,7 @@
 
 | Commit | Descrição |
 |--------|-----------|
+| `d73c095` | feat: tiktok auth v2 (PKCE + proxy), wizard redesign, dashboards separados, multi-provider auth |
 | `f870bb7` | feat: tiktok integration - auth, api module, settings, cross-publish editor |
 | `88326ca` | feat: legal/public pages (terms, privacy, features, pricing) + visibility field + fix voltar links |
 | `79fdc39` | feat: session 26/06 - dashboard pagination, calendar view, portuguese translate, hero-gradient fix |
@@ -52,7 +53,7 @@ Nenhum — todos os changes foram commitados.
 | ORM | TypeORM + SQLite | 1.0.0 |
 | Frontend | Next.js (App Router) | 16.2.6 |
 | UI | shadcn/ui (Base UI) | v4 |
-| Auth | Google OAuth (PKCE) | GIS library |
+| Auth | Google OAuth (PKCE) + TikTok OAuth (PKCE) | GIS library + TikTok API |
 | Mono | Turborepo | 2.9.14 |
 | Runtime | Node.js | 24.11.0 |
 
@@ -74,6 +75,17 @@ Paleta migrada para Material Design 3 dark mode:
 ---
 
 ## Últimas Features Implementadas
+
+### Sessão 28/07/2026
+- **TikTok OAuth v2:** Migrado para PKCE com code_challenge (S256) + proxy API em `/api/tiktok/proxy`
+- **TikTok Upload:** Usando Inbox Upload (`/post/publish/inbox/video/init/`) com suporte a chunking
+- **TikTok Callback:** Movido de API Route para SPA em `/auth/tiktok/callback` com postMessage
+- **Login Multi-Provider:** Dois botões (Google + TikTok), auth context com `provider: 'google' | 'tiktok'`
+- **Dashboards Separados:** `youtube-dashboard.tsx` e `tiktok-dashboard.tsx` com cards independentes
+- **Wizard Redesign:** Fluxo completo de 4 etapas com verificação de conexão Google + checkbox de confirmação
+- **Sidebar:** Toggle "Recolher" estilizado com divisor visual
+- **Editor Cross-Publish:** Coluna de plataforma alvo (YouTube / TikTok / Ambos)
+- **Backlog Atualizado:** Tasks de thumbnail system, publicação dupla, TikTok Business API, extensão navegador
 
 ### Sessão 26/06/2026
 - **Dashboard:** Paginação (10 itens/página) com navegação rosa
@@ -110,7 +122,9 @@ Paleta migrada para Material Design 3 dark mode:
 
 - Upload + edição + agendamento são **100% locais** (IndexedDB)
 - Nada é publicado no YouTube diretamente do frontend (depende de confirmação do usuário)
-- Pendências Fase 2: Setup Wizard (2.5), Testes E2E (2.9), Segurança .env
+- Pendências Fase 2: ~~Setup Wizard (2.5)~~ ✅, Thumbnail System (2.11-2.16), Testes E2E (2.9), Segurança .env
+- TikTok integração: parcial — aguardando validação da plataforma para finalizar
+- TikTok OAuth usa PKCE + proxy em `/api/tiktok/proxy` (contorna CORS + expõe tokens do server-side)
 - YouTube API `categoryId` precisa ser string numérica (`"20"`), não label
 - `publishAt` exige `privacyStatus: 'private'` e data futura
 - `hero-gradient` substituído por `bg-gradient-to-br from-rose-600 to-orange-500` (Tailwind v4 nativo) devido a problemas de especificidade com `@layer utilities`
@@ -119,9 +133,9 @@ Paleta migrada para Material Design 3 dark mode:
 
 ### Pendências para publicar
 1. 🚨 **Remover `code/web/.env` do git** — contém `GOOGLE_CLIENT_SECRET` e está trackeado
-2. Commitar mudanças pendentes (schedule.ts, api-keys route, etc.)
+2. ~~Commits pendentes~~ ✅ commit `d73c095`
 3. Configurar variáveis de ambiente no dashboard da Vercel
-4. Adicionar domínio Vercel nos redirect URIs do Google Cloud Console
+4. Adicionar domínio Vercel nos redirect URIs do Google Cloud Console + TikTok Dev Portal
 5. Push pro GitHub + conectar na Vercel
 
 ### Config atual
@@ -144,4 +158,4 @@ git status
 
 ---
 
-*Última atualização: 17/06/2026*
+*Última atualização: 28/07/2026*

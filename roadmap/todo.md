@@ -37,7 +37,7 @@
 ## Fase Atual: App Web Dashboard (Next.js)
 
 **Início:** 22/05/2026 - 12:12:47
-**Progresso:** 70% (16/23 tarefas)
+**Progresso:** 74% (17/23 tarefas)
 
 **Nota:** Upload, edição e agendamento funcionando localmente. YouTube publish feito do frontend via API Key do usuário. Módulo Queue (BullMQ) adiado.
 
@@ -48,7 +48,7 @@
 | 2.2 | Auth context + Google OAuth (lazy init, JWT) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:45:00 | `a19b1cc` + `5bd0ace` | Login funcional com PKCE |
 | 2.3 | API client + pages (login, dashboard, api-keys, upload) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` | |
 | 2.4 | Design system CSS vars (Rocket Red, Blast Orange, Cosmic Purple) | ✅ | 22/05/2026 - 12:12:47 | 22/05/2026 - 13:00:00 | `a19b1cc` | |
-| 2.5 | Setup Wizard (tutorial + formulário API Key) | Pendente | — | — | — | |
+| 2.5 | Setup Wizard (tutorial + formulário API Key) | ✅ | 11/07/2026 | 28/07/2026 | `d73c095` | |
 | 2.6 | Grade de Edição (tabela editável: título, descrição, tags) | ✅ | 22/05/2026 - 13:40:00 | 06/06/2026 | `6e32653` + (uncommitted) | Redesenhada: 5 colunas, thumbnail, categoria inline |
 | 2.7 | Agendamento (regra "postar X a cada Y dias") | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` | ScheduleRule entity + CRUD + apply + timeline |
 | 2.8 | Upload multi-arquivo (drag & drop múltiplos) | ✅ | 22/05/2026 - 13:40:00 | 22/05/2026 - 13:50:00 | `6e32653` | Fila com progresso, edição de título por arquivo |
