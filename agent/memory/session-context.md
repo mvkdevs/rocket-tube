@@ -11,8 +11,8 @@
 |-------|-------|
 | **Data** | 28/07/2026 |
 | **Agente** | OpenCode |
-| **Foco** | TikTok OAuth v2 (PKCE), Wizard redesign, Multi-provider auth, Thumbnail system |
-| **Próximo passo** | Implementar sistema de thumbnails (editor + templates) |
+| **Foco** | Documentação da estratégia Thumbnail Flow (Frame Picker + Extensão + Google Flow) |
+| **Próximo passo** | Implementar Fase 1 — Frame Picker Dialog |
 
 ---
 
@@ -22,7 +22,7 @@
 |---------|--------|
 | **Fase 0 (Setup Monorepo)** | ✅ Concluída |
 | **Fase 1 (API NestJS)** | ✅ Concluída |
-| **Fase 2 (App Web Next.js)** | 🟡 ~85% (wizard pronto, falta thumbnail system + testes) |
+| **Fase 2 (App Web Next.js)** | 🟡 ~85% (wizard pronto, thumbnail flow documentado, aguardando implementação) |
 | **Fase 3 (Landing Page)** | ⏳ Pendente |
 
 ---
@@ -77,6 +77,11 @@ Paleta migrada para Material Design 3 dark mode:
 ## Últimas Features Implementadas
 
 ### Sessão 28/07/2026
+- **Estratégia Thumbnail Flow documentada:** `agent/memory/thumbnail-flow-strategy.md`
+  - Frame Picker (seletor de frames com resolução dinâmica)
+  - Extensão Chrome com WXT (detecção YouTube/TikTok)
+  - Automação Google Flow (labs.google/fx/pt/tools/flow)
+  - Integração extensão ↔ Editor web
 - **TikTok OAuth v2:** Migrado para PKCE com code_challenge (S256) + proxy API em `/api/tiktok/proxy`
 - **TikTok Upload:** Usando Inbox Upload (`/post/publish/inbox/video/init/`) com suporte a chunking
 - **TikTok Callback:** Movido de API Route para SPA em `/auth/tiktok/callback` com postMessage
@@ -123,6 +128,7 @@ Paleta migrada para Material Design 3 dark mode:
 - Upload + edição + agendamento são **100% locais** (IndexedDB)
 - Nada é publicado no YouTube diretamente do frontend (depende de confirmação do usuário)
 - Pendências Fase 2: ~~Setup Wizard (2.5)~~ ✅, Thumbnail System (2.11-2.16), Testes E2E (2.9), Segurança .env
+- Estratégia Thumbnail Flow: documentada em `agent/memory/thumbnail-flow-strategy.md` — 4 fases (Frame Picker → Extensão → Flow Automation → Integração)
 - TikTok integração: parcial — aguardando validação da plataforma para finalizar
 - TikTok OAuth usa PKCE + proxy em `/api/tiktok/proxy` (contorna CORS + expõe tokens do server-side)
 - YouTube API `categoryId` precisa ser string numérica (`"20"`), não label

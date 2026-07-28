@@ -163,15 +163,35 @@ code/web/src/app/
 | 2.9 | Testes E2E com Playwright | Pendente | — | — | — |
 | 2.10 | **Bug: preview de vídeo redireciona ao YouTube** — Player embed falhando; implementar fallback com video nativo + youtube-nocookie | Pendente | — | — | — |
 
-### Tasks futuras — Sistema de Thumbnails 🖼️ (Prioridade: Alta)
+### Tasks futuras — Sistema de Thumbnails 🖼️ (Prioridade: 🔴 Máxima)
+> Estratégia completa documentada em `agent/memory/thumbnail-flow-strategy.md`
+
+Este sistema substitui as tasks 2.11-2.16 anteriores. O novo escopo integra:
+- **Frame Picker** no editor web (Fase 1)
+- **Extensão Chrome** com WXT (Fase 2)
+- **Automação Google Flow** para geração via IA (Fase 3)
+- **Integração extensão ↔ editor** (Fase 4)
+
 | # | Tarefa | Status | Obs |
 |---|--------|--------|-----|
-| 2.11 | Extração de frames do vídeo para thumbnail | Pendente | Usar video+canvas API para capturar frame em timestamp escolhido |
-| 2.12 | Editor básico de thumbnail (texto, filtros, recorte) | Pendente | Canvas API + filtros CSS/canvas |
-| 2.13 | Sistema de templates de thumbnail | Pendente | Templates salvos em IndexedDB |
-| 2.14 | Geração de thumbnail via IA | Pendente | Integração com API de IA (ex: Replicate, Stability AI) |
-| 2.15 | Salvamento local da thumbnail gerada | Pendente | Export para blob/download + IndexedDB |
-| 2.16 | Envio da thumbnail junto com o vídeo para a plataforma | Pendente | Reaproveitar setThumbnail existente do YouTube + estender para TikTok |
+| **Fase 1 — Frame Picker** | | |
+| 2.11 | Componente FramePickerDialog (modal + slider + canvas) | Pendente | Substitui generateVideoThumbnail() atual |
+| 2.12 | Detecção de orientação do vídeo + resolução correta | Pendente | 16:9 → 1280x720, 9:16 → 720x1280, 1:1 → 720x720 |
+| 2.13 | Salvar thumbnailFile + thumbnailTimestamp no IndexedDB | Pendente | Nova versão do db.ts |
+| 2.14 | Botão "Escolher Frame" na grade + fallback para 1s | Pendente | |
+| **Fase 2 — Extensão Chrome** | | |
+| 2.15 | Scaffold WXT + content script YouTube | Pendente | Detecta youtube.com/watch |
+| 2.16 | Content script TikTok | Pendente | Detecta tiktok.com/@*/video/* |
+| 2.17 | Popup UI (lista de vídeos + botão "Gerar Thumbnails") | Pendente | |
+| 2.18 | Background worker + fila de geração | Pendente | |
+| **Fase 3 — Google Flow Automation** | | |
+| 2.19 | Content script flow.ts para labs.google/fx/pt/tools/flow | Pendente | Automatiza UI do Flow |
+| 2.20 | Engine de Prompt Mestre (template) | Pendente | A definir em sessão futura |
+| 2.21 | Pipeline: upload frame → prompt → gerar → download | Pendente | |
+| **Fase 4 — Integração** | | |
+| 2.22 | Bridge extensão ↔ web app (postMessage / chrome.runtime) | Pendente | |
+| 2.23 | Hook useThumbnailReceiver + auto-incorporação no IndexedDB | Pendente | |
+| 2.24 | Badge "IA" na grade para thumbs geradas por IA | Pendente | |
 
 ### Critérios de Sucesso
 - Setup Wizard concluído em < 5 minutos
