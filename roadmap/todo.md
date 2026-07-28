@@ -37,7 +37,7 @@
 ## Fase Atual: App Web Dashboard (Next.js)
 
 **Início:** 22/05/2026 - 12:12:47
-**Progresso:** 89% (16/18 tarefas)
+**Progresso:** 70% (16/23 tarefas)
 
 **Nota:** Upload, edição e agendamento funcionando localmente. YouTube publish feito do frontend via API Key do usuário. Módulo Queue (BullMQ) adiado.
 
@@ -71,6 +71,15 @@
 |---|--------|--------|--------|---------|-----|
 | 2.18 | Agendamento Inteligente em lote | ✅ | 09/06/2026 | 09/06/2026 | `generateSmartSlots()` + `SmartScheduleDialog` + botão no Editor |
 
+### Tasks pendentes — Alta Prioridade
+| # | Tarefa | Status | Prioridade | Obs |
+|---|--------|--------|------------|-----|
+| 2.19 | Extração de frames do vídeo para thumbnail | Pendente | 🔴 Alta | Usar video+canvas API |
+| 2.20 | Editor básico de thumbnail (texto, filtros, recorte) | Pendente | 🔴 Alta | Canvas API |
+| 2.21 | Sistema de templates de thumbnail | Pendente | 🔴 Alta | Templates em IndexedDB |
+| 2.22 | Geração de thumbnail via IA | Pendente | 🔴 Alta | Replicate / Stability AI |
+| 2.23 | Salvamento local + envio da thumbnail junto ao vídeo | Pendente | 🔴 Alta | Export blob + setThumbnail |
+
 ---
 
 ## Observações importantes
@@ -79,10 +88,11 @@
 |---|------------|
 | 1.5 | Google OAuth: `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` em `code/api/.env`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` em `code/web/.env`. JS origins: `http://localhost:3000`. |
 | 1.6 | BYOK valida chave contra `https://www.googleapis.com/youtube/v3/channels`. Precisa de YouTube Data API v3 habilitada. |
-| 2.x | Upload, edição e agendamento são 100% locais (IndexedDB). YouTube publish feito do frontend. |
+| 2.x | Upload, edição e agendamento são 100% locais (IndexDB). YouTube publish feito do frontend. |
 | 2.10 | YouTube API `categoryId` precisa ser string numérica (`"20"`), não label. |
 | 2.11 | `publishAt` exige `privacyStatus: 'private'` e data futura. |
 | 2.12 | Sidebar usa estado `expanded` com CSS diferente por breakpoint. |
+| 2.TT | **⚠️ WORKAROUND TEMPORÁRIO — TikTok OAuth via ngrok.** Enquanto testamos via ngrok, o redirect URI do TikTok foi forçado para `http://localhost:3000/auth/tiktok/callback` via `.env` (`NEXT_PUBLIC_TIKTOK_REDIRECT_URI`). Usa o parâmetro `state` do OAuth para redirecionar o popup de volta ao ngrok com os tokens. **Rollback:** remover as linhas `TIKTOK_REDIRECT_URI` do `.env` e reverter `lib/tiktok.ts` para usar `window.location.origin`. 🔧 |
 
 ---
 
@@ -97,4 +107,4 @@
 
 ---
 
-*Última atualização: 09/06/2026*
+*Última atualização: 11/07/2026*

@@ -15,7 +15,7 @@ export default function SettingsPage() {
 }
 
 function SettingsContent() {
-  const { user, loading } = useAuth();
+  const { user, loading, authProvider } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -33,6 +33,7 @@ function SettingsContent() {
   const [tikTokConnected, setTikTokConnected] = useState(false);
   const [tikTokStatus, setTikTokStatus] = useState<'idle' | 'connecting' | 'success' | 'error'>('idle');
   const [tikTokStatusMsg, setTikTokStatusMsg] = useState('');
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -41,35 +42,43 @@ function SettingsContent() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    const tiktokResult = searchParams.get('tiktok');
-    const accessToken = searchParams.get('token');
-    const refreshToken = searchParams.get('refresh');
-    const userName = searchParams.get('userName');
-    const userAvatar = searchParams.get('userAvatar');
-    const userId = searchParams.get('userId');
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
 
-    if (tiktokResult === 'success' && accessToken) {
-      setTikTokToken(accessToken, refreshToken || undefined);
-      setTikTokUser({ id: userId || 'tiktok-user', name: userName || 'TikTok User', avatar: userAvatar || '' });
-      setTikTokUserState({ id: userId || 'tiktok-user', name: userName || 'TikTok User', avatar: userAvatar || '' });
-      setTikTokConnected(true);
-      setTikTokStatus('success');
-      setTikTokStatusMsg('Conta TikTok conectada com sucesso!');
-      router.replace('/settings');
-    } else if (tiktokResult === 'error') {
-      setTikTokStatus('error');
-      setTikTokStatusMsg(searchParams.get('reason') || 'Erro ao conectar TikTok.');
-      router.replace('/settings');
-    }
-  }, [searchParams, router]);
+      if (data.tiktok === 'success') {
+        setTikTokToken(data.accessToken, data.refreshToken || undefined);
+        setTikTokUser({ id: data.userId || 'tiktok-user', name: data.userName || 'TikTok User', avatar: data.userAvatar || '' });
+        setTikTokUserState({ id: data.userId || 'tiktok-user', name: data.userName || 'TikTok User', avatar: data.userAvatar || '' });
+        setTikTokConnected(true);
+        setTikTokStatus('success');
+        setTikTokStatusMsg('Conta TikTok conectada com sucesso!');
+      } else if (data.tiktok === 'error') {
+        setTikTokStatus('error');
+        setTikTokStatusMsg(data.reason || 'Erro ao conectar TikTok.');
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   useEffect(() => {
-    if (hasTikTokToken()) {
+    if (authProvider === 'tiktok' && hasTikTokToken()) {
+      setTikTokConnected(true);
+      const stored = getTikTokUser();
+      if (stored) {
+        setTikTokUserState(stored);
+      } else {
+        // TikTok logged in but no tiktok-specific user stored — fall back to auth user
+        setTikTokUserState({ id: user?.id || '', name: user?.name || 'TikTok User', avatar: user?.picture || '' });
+      }
+    } else if (hasTikTokToken()) {
       setTikTokConnected(true);
       const stored = getTikTokUser();
       if (stored) setTikTokUserState(stored);
     }
-  }, []);
+  }, [authProvider, user]);
 
   useEffect(() => {
     if (!mounted || !user) return;
@@ -253,10 +262,15 @@ function SettingsContent() {
               </button>
             ) : (
               <button
-                onClick={() => {
+                onClick={async () => {
                   setTikTokStatus('connecting');
                   try {
-                    window.location.href = tiktok.getRedirectUrl();
+                    const url = await tiktok.getRedirectUrl();
+                    const popup = window.open(url, 'tiktok-auth', 'width=600,height=700,popup=1');
+                    if (!popup) {
+                      setTikTokStatus('error');
+                      setTikTokStatusMsg('Popup bloqueado. Permita popups para este site.');
+                    }
                   } catch {
                     setTikTokStatus('error');
                     setTikTokStatusMsg('TIKTOK_CLIENT_KEY não configurado nas variáveis de ambiente.');
@@ -267,6 +281,125 @@ function SettingsContent() {
               >
                 {tikTokStatus === 'connecting' ? 'Conectando...' : 'Conectar TikTok'}
               </button>
+            )}
+          </div>
+        </section>
+
+        {/* Google / YouTube Account */}
+        <section className="bg-surface-card border border-border-subtle rounded-xl p-6 flex flex-col">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-lg bg-primary-container/10 flex items-center justify-center text-primary">
+              <span className="material-symbols-outlined">youtube_activity</span>
+            </div>
+            <h3 className="font-heading text-xl">Google &amp; YouTube</h3>
+          </div>
+          <div className="space-y-5 flex-1">
+            {authProvider === 'google' ? (
+              <div className="flex items-center gap-4 p-4 rounded-lg bg-surface-container-low">
+                <div className="w-12 h-12 rounded-full bg-surface-dim flex items-center justify-center overflow-hidden">
+                  {user?.picture ? (
+                    <img src={user.picture} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="material-symbols-outlined text-text-muted">person</span>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-bold text-on-surface">{user?.name || 'Usuário Google'}</p>
+                  <p className="text-xs text-text-muted">{user?.email || 'Conta Google conectada'}</p>
+                </div>
+                <span className="flex items-center gap-1 text-success text-xs">
+                  <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
+                  Conectado
+                </span>
+              </div>
+            ) : (
+              <div className="p-4 rounded-lg bg-surface-container-low">
+                <p className="text-sm text-text-muted mb-1">
+                  Conecte sua conta Google para publicar vídeos no YouTube diretamente do RocketTube.
+                </p>
+                <p className="text-xs text-text-muted/60">Escopos: perfil, YouTube Data API, upload e gerenciamento de vídeos.</p>
+              </div>
+            )}
+
+            {authProvider === 'google' && (
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-success/10 text-success text-xs">
+                <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
+                YouTube API conectada via login Google
+              </div>
+            )}
+          </div>
+          <div className="mt-6">
+            {authProvider === 'google' ? (
+              <button
+                disabled
+                className="w-full py-2 bg-surface-container-high text-text-muted rounded-lg text-sm cursor-not-allowed"
+              >
+                Conta usada para login
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={async () => {
+                    setGoogleError(null);
+                    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+                    if (!clientId) {
+                      setGoogleError('GOOGLE_CLIENT_ID não configurado');
+                      return;
+                    }
+                    try {
+                      const script = document.createElement('script');
+                      script.src = 'https://accounts.google.com/gsi/client';
+                      script.async = true;
+                      script.defer = true;
+                      script.onload = () => {
+                        const client = (window as any).google!.accounts.oauth2.initCodeClient({
+                          client_id: clientId,
+                          scope: 'openid email profile https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly',
+                          ux_mode: 'popup',
+                          callback: async (response: { code?: string; error?: string }) => {
+                            if (response.code) {
+                              try {
+                                const res = await fetch('/api/auth/google-code', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ code: response.code }),
+                                });
+                                if (!res.ok) throw new Error();
+                                const data = await res.json();
+                                localStorage.setItem('rocket-tube-google-token', data.accessToken);
+                                if (data.refreshToken) {
+                                  localStorage.setItem('rocket-tube-google-refresh', data.refreshToken);
+                                }
+                                // Update user with Google info, keep TikTok as provider
+                                const existingUser = localStorage.getItem('rocket-tube-user');
+                                const parsed = existingUser ? JSON.parse(existingUser) : {};
+                                const updatedUser = { ...parsed, ...data.user, provider: 'tiktok' as const };
+                                localStorage.setItem('rocket-tube-user', JSON.stringify(updatedUser));
+                                window.location.reload();
+                              } catch {
+                                setGoogleError('Falha ao conectar conta Google.');
+                              }
+                            }
+                          },
+                        });
+                        client.requestCode();
+                      };
+                      document.head.appendChild(script);
+                    } catch {
+                      setGoogleError('Erro ao iniciar OAuth do Google.');
+                    }
+                  }}
+                  className="w-full py-2 bg-surface-container hover:bg-surface-container-high border border-border-subtle text-on-surface rounded-lg text-sm font-bold transition-all"
+                >
+                  Conectar Google / YouTube
+                </button>
+                {googleError && (
+                  <div className="flex items-center gap-2 p-3 rounded-lg bg-error-container/10 text-error text-xs">
+                    <span className="material-symbols-outlined text-sm">error</span>
+                    {googleError}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </section>

@@ -60,15 +60,15 @@
 | systematic-debugging | `skills/systematic-debugging/SKILL.md` | Debug de issues |
 | plan-writing | `skills/plan-writing/SKILL.md` | Task planning |
 | brainstorming | `skills/brainstorming/SKILL.md` | Discovery |
-| parallel-agents | `skills/parallel-agents/SKILL.md` | Multi-agente |
 
 ---
 
 ## Agentes
 
+> **Nota:** Agentes NÃO são auto-invocados. O usuário seleciona manualmente quando necessário.
+
 | Agente | Caminho | Responsabilidade |
 |--------|---------|-----------------|
-| orchestrator | `agents/orchestrator.md` | Coordenação multi-agente |
 | project-planner | `agents/project-planner.md` | Task planning, discovery |
 | backend-specialist | `agents/backend-specialist.md` | NestJS, BullMQ, YouTube API |
 | frontend-specialist | `agents/frontend-specialist.md` | Next.js, grade de edição |
@@ -91,7 +91,6 @@
 | `/deploy` | `workflows/deploy.md` | Deploy |
 | `/enhance` | `workflows/enhance.md` | Melhorar código |
 | `/brainstorm` | `workflows/brainstorm.md` | Socratic discovery |
-| `/orchestrate` | `workflows/orchestrate.md` | Multi-agente |
 | `/status` | `workflows/status.md` | Status do projeto |
 | `/preview` | `workflows/preview.md` | Preview de mudanças |
 | `/ui-ux-pro-max` | `workflows/ui-ux-pro-max.md` | Design system |

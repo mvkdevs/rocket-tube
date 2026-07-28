@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       refresh_token: refreshToken,
     });
 
-    const res = await fetch('https://open-api.tiktok.com/oauth/refresh_token/', {
+    const res = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: params,
@@ -30,15 +30,15 @@ export async function POST(request: Request) {
 
     const data = await res.json();
 
-    if (!res.ok || data.error?.code !== 'ok') {
+    if (!res.ok || data.error) {
       return NextResponse.json({
-        error: data.error?.message || 'Falha ao renovar token TikTok',
+        error: data.error_description || data.error || 'Falha ao renovar token TikTok',
       }, { status: 400 });
     }
 
     return NextResponse.json({
-      accessToken: data.data.access_token,
-      refreshToken: data.data.refresh_token || refreshToken,
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token || refreshToken,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erro interno desconhecido';

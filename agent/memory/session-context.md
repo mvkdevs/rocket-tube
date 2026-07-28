@@ -31,6 +31,7 @@
 
 | Commit | Descrição |
 |--------|-----------|
+| `f870bb7` | feat: tiktok integration - auth, api module, settings, cross-publish editor |
 | `88326ca` | feat: legal/public pages (terms, privacy, features, pricing) + visibility field + fix voltar links |
 | `79fdc39` | feat: session 26/06 - dashboard pagination, calendar view, portuguese translate, hero-gradient fix |
 | `5973bce` | feat: replace hero-gradient with tailwind native gradient classes |

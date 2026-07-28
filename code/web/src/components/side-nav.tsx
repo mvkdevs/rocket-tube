@@ -86,14 +86,23 @@ export default function SideNav({ expanded, onToggle }: { expanded: boolean; onT
         </nav>
 
         {/* Toggle */}
-        <button
-          onClick={onToggle}
-          className="hidden md:flex items-center justify-center w-full py-4 rounded-2xl text-slate-600 hover:text-white hover:bg-white/5 transition-all mb-4 group"
-        >
-          <span className="material-symbols-outlined transition-transform duration-300 group-hover:scale-125">
-            {expanded ? 'keyboard_double_arrow_left' : 'keyboard_double_arrow_right'}
-          </span>
-        </button>
+        <div className="border-t border-white/5 pt-4 mt-2 mb-4">
+          <button
+            onClick={onToggle}
+            className="hidden md:flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all duration-300 group w-full text-slate-500 hover:text-white hover:bg-white/5 border border-transparent"
+          >
+            <div className="shrink-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+              <span className="material-symbols-outlined">
+                {expanded ? 'keyboard_double_arrow_left' : 'keyboard_double_arrow_right'}
+              </span>
+            </div>
+            {expanded && (
+              <span className="text-xs font-black uppercase tracking-widest whitespace-nowrap">
+                Recolher
+              </span>
+            )}
+          </button>
+        </div>
 
         {/* System + User */}
         <div className="space-y-4 pr-2">

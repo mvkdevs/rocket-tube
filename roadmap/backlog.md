@@ -163,9 +163,20 @@ code/web/src/app/
 | 2.9 | Testes E2E com Playwright | Pendente | — | — | — |
 | 2.10 | **Bug: preview de vídeo redireciona ao YouTube** — Player embed falhando; implementar fallback com video nativo + youtube-nocookie | Pendente | — | — | — |
 
+### Tasks futuras — Sistema de Thumbnails 🖼️ (Prioridade: Alta)
+| # | Tarefa | Status | Obs |
+|---|--------|--------|-----|
+| 2.11 | Extração de frames do vídeo para thumbnail | Pendente | Usar video+canvas API para capturar frame em timestamp escolhido |
+| 2.12 | Editor básico de thumbnail (texto, filtros, recorte) | Pendente | Canvas API + filtros CSS/canvas |
+| 2.13 | Sistema de templates de thumbnail | Pendente | Templates salvos em IndexedDB |
+| 2.14 | Geração de thumbnail via IA | Pendente | Integração com API de IA (ex: Replicate, Stability AI) |
+| 2.15 | Salvamento local da thumbnail gerada | Pendente | Export para blob/download + IndexedDB |
+| 2.16 | Envio da thumbnail junto com o vídeo para a plataforma | Pendente | Reaproveitar setThumbnail existente do YouTube + estender para TikTok |
+
 ### Critérios de Sucesso
 - Setup Wizard concluído em < 5 minutos
 - Grade de edição: 20+ vídeos editados em < 5 minutos
+- Thumbnail criada em < 30 segundos (template ou IA)
 - Upload + agendamento funcionando de ponta a ponta
 
 ---
@@ -271,9 +282,28 @@ code/web/src/app/
 | 4.6 | UI: botão "Publicar no TikTok" + status por plataforma | Pendente | Replicar fluxo YouTube |
 | 4.7 | Agendamento Inteligente replicado para TikTok | Pendente | Reuso do SmartScheduleDialog |
 
+### Tasks — Publicação Dupla (YouTube + TikTok) 🔁 (Prioridade: Alta)
+| # | Tarefa | Status | Obs |
+|---|--------|--------|-----|
+| 4.8 | Modal de envio com checkboxes de plataforma (YouTube / TikTok) | Pendente | Usuário seleciona para quais plataformas publicar |
+| 4.9 | Upload sequencial (YouTube → TikTok ou TikTok → YouTube) | Pendente | Feedback de progresso independente por plataforma |
+| 4.10 | Barra de progresso individual por plataforma no modal | Pendente | Indicador visual de etapa atual + % concluído |
+| 4.11 | Tratamento de erros por plataforma (falha em uma não cancela a outra) | Pendente | Isolar falhas; exibir status individual pós-envio |
+
+### Tasks — TikTok Business API 📊 (Prioridade: Média)
+| # | Tarefa | Status | Obs |
+|---|--------|--------|-----|
+| 4.12 | Solicitar acesso à TikTok Business API | Pendente | Necessário cadastro no TikTok Business Developer Portal |
+| 4.13 | Módulo de autenticação Business (OAuth + tokens de acesso) | Pendente | Escopo `user.info.basic`, `video.upload`, `video.publish` |
+| 4.14 | endpoint `/analytics/tiktok` no NestJS | Pendente | Proxy para Business API; cache de métricas |
+| 4.15 | Dashboard TikTok com dados reais (views, followers, engagement) | Pendente | Substituir placeholders atuais por dados da API |
+| 4.16 | Histórico de métricas por vídeo publicado | Pendente | Armazenar snapshots periódicos no IndexedDB |
+
 ### Critérios de Sucesso
 - Publicação simultânea em 3 plataformas
 - Agendamento em lote funcionando no TikTok (igual ao YouTube)
+- Upload duplo com progresso individual por plataforma
+- Dashboard TikTok exibindo métricas reais (não placeholders)
 - Legendas otimizadas por plataforma
 
 ---
@@ -291,6 +321,47 @@ code/web/src/app/
 ### Critérios de Sucesso
 - NPS > 50
 - Taxa de ativação > 60%
+
+---
+
+## Fase 6: Extensão de Navegador 🧩
+**Ordem de build:** 6º — Automação via Browser Extension
+
+**Status:** 🔵 Futuro
+
+**Prioridade:** Média
+
+### Stack
+| Tecnologia | Uso |
+|------------|-----|
+| Manifest V3 (Chrome/Edge) | Plataforma da extensão |
+| TypeScript | Linguagem |
+| WebApp API (existente) | Comunicação com backend |
+| IndexedDB (local) | Cache e armazenamento local |
+
+### Entregáveis
+- [ ] **Extensão Chrome/Edge Manifest V3** — Integração com o ecossistema RocketTube
+- [ ] **Comunicação com WebApp via API** — Autenticação compartilhada (JWT)
+- [ ] **Detecção de páginas de vídeo** — Identificar URLs de plataformas de vídeo
+- [ ] **Extração de metadados** — Título, descrição, tags a partir da página detectada
+- [ ] **Upload simplificado** — Botão de ação rápida para enviar vídeo ao RocketTube
+
+### Tasks
+| # | Tarefa | Status | Obs |
+|---|--------|--------|-----|
+| 6.1 | Scaffold do projeto da extensão (Manifest V3 + bundler) | Pendente | Usar WXT ou Plasmo framework |
+| 6.2 | Autenticação compartilhada (JWT via WebApp) | Pendente | Reuso do fluxo OAuth existente |
+| 6.3 | Content script: detecção de páginas de vídeo (YouTube, TikTok) | Pendente | Pattern matching de URL + DOM |
+| 6.4 | Content script: extração de metadados da página | Pendente | Título, descrição, tags, thumbnail URL |
+| 6.5 | Popup UI com botão "Enviar para RocketTube" | Pendente | Interface minimalista com status |
+| 6.6 | API de comunicação com a WebApp (background script) | Pendente | fetch para API RocketTube com JWT |
+| 6.7 | Fluxo de upload simplificado a partir da extensão | Pendente | Envio do vídeo para fila de processamento |
+| 6.8 | Publicação na Chrome Web Store + Edge Add-ons | Pendente | Processo de review e distribuição |
+
+### Critérios de Sucesso
+- Upload de vídeo em 2 cliques a partir de qualquer página de vídeo
+- Autenticação fluida entre extensão e WebApp
+- Publicação na Chrome Web Store aprovada
 
 ---
 
@@ -317,9 +388,11 @@ code/web/src/app/
 | **App Web - Dashboard + Upload** | 5 dias | API Upload |
 | **App Web - Grade + Agendamento** | 5 dias | Dashboard |
 | **Landing Page** | 3-5 dias | App Web pronto |
+| **Expansão Multicanal (TikTok, Reels, Dupla publicação)** | 10-15 dias | App Web + API |
+| **Browser Extension** | 8-12 dias | App Web + API |
 | **Deploy + Testes Finais** | 2 dias | Tudo |
 
-**Total estimado:** ~25-30 dias úteis (5-6 semanas)
+**Total estimado:** ~45-60 dias úteis (9-12 semanas)
 
 ---
 
@@ -344,4 +417,4 @@ code/web/src/app/
 
 *Consolidado dos documentos: roadmap.md, plano-de-execucao.md, TODO.md*
 *Baseado nos .docx: "🚀 Roadmap_ MvK RocketTube.docx" e "🚀 Plano de Produto_ MvK YouTube Rocket.docx"*
-*Última atualização: 09/06/2026*
+*Última atualização: 11/07/2026*

@@ -63,17 +63,20 @@ export default function EditorPage() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<number[]>([]);
   const [videoTargets, setVideoTargets] = useState<Record<number, 'youtube' | 'tiktok' | 'both'>>({});
-  const [modified, setModified] = useState<Set<number>>(new Set());
   const [gridKey, setGridKey] = useState(0);
-  const [saving, setSaving] = useState(false);
   const [alerts, setAlerts] = useState<string[]>([]);
   const [publishing, setPublishing] = useState<number | null>(null);
   const [publishProgress, setPublishProgress] = useState<Record<number, number>>({});
   const [objectUrls, setObjectUrls] = useState<Record<number, string>>({});
   const [thumbUrls, setThumbUrls] = useState<Record<number, string>>({});
   const [previewVideo, setPreviewVideo] = useState<Video | null>(null);
+  const [modalDirty, setModalDirty] = useState(false);
+  const [modalTitle, setModalTitle] = useState('');
+  const [modalDescription, setModalDescription] = useState('');
+  const [modalTags, setModalTags] = useState('');
   const objectUrlsRef = useRef<Record<number, string>>({});
   const thumbUrlsRef = useRef<Record<number, string>>({});
+  const saveTimers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const [bulkAction, setBulkAction] = useState<'tags' | 'category' | 'schedule' | 'platform' | null>(null);
   const [showSmartDialog, setShowSmartDialog] = useState(false);
   const [bulkTagValue, setBulkTagValue] = useState('');
@@ -111,11 +114,6 @@ export default function EditorPage() {
       });
     }
 
-    setModified(prev => {
-      const next = new Set(prev);
-      selected.forEach(id => next.delete(id));
-      return next;
-    });
     setBulkAction(null);
     setBulkTagValue('');
     setBulkCategoryValue('');
@@ -196,9 +194,20 @@ export default function EditorPage() {
   useEffect(() => {
     if (!isLoggedIn) { router.replace('/login'); return; }
     loadVideos();
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      const pending = Object.keys(saveTimers.current).length;
+      if (pending > 0) {
+        Object.values(saveTimers.current).forEach(clearTimeout);
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
     return () => {
       Object.values(objectUrlsRef.current).forEach(URL.revokeObjectURL);
       Object.values(thumbUrlsRef.current).forEach(URL.revokeObjectURL);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, [isLoggedIn, router]);
 
@@ -211,33 +220,22 @@ export default function EditorPage() {
     else setSelected(videos.map(v => v.id!));
   };
 
-  const markModified = (id: number) => {
-    setModified(prev => new Set(prev).add(id));
-  };
+  const autoSave = useCallback(async (id: number, updates: Partial<Video>) => {
+    await db.videos.update(id, { ...updates, updatedAt: new Date() });
+  }, []);
 
-  const handleSave = async () => {
-    setSaving(true);
-    for (const id of modified) {
-      const el = document.querySelector(`[data-video-id="${id}"]`);
-      if (!el) continue;
-      const title = (el.querySelector('[data-field="title"]') as HTMLInputElement)?.value;
-      const desc = (el.querySelector('[data-field="description"]') as HTMLTextAreaElement)?.value;
-      const category = (el.querySelector('[data-field="category"]') as HTMLSelectElement)?.value;
-      const scheduledRaw = (el.querySelector('[data-field="scheduled"]') as HTMLInputElement)?.value;
-      const target = videoTargets[id];
-      await db.videos.update(id, {
-        ...(title !== undefined && { title }),
-        ...(desc !== undefined && { description: desc }),
-        ...(category !== undefined && { category }),
-        ...(scheduledRaw ? { scheduledAt: new Date(scheduledRaw) } : {}),
-        ...(target ? { publishTarget: target } : {}),
-        updatedAt: new Date(),
-      });
-    }
-    setModified(new Set());
-    setSaving(false);
-    await loadVideos();
-  };
+  const debouncedSave = useCallback((id: number, updates: Partial<Video>, delay = 600) => {
+    if (saveTimers.current[id]) clearTimeout(saveTimers.current[id]);
+    saveTimers.current[id] = setTimeout(() => {
+      autoSave(id, updates);
+    }, delay);
+  }, [autoSave]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(saveTimers.current).forEach(clearTimeout);
+    };
+  }, []);
 
   const handleDelete = async (id: number) => {
     const v = videos.find(v => v.id === id);
@@ -395,17 +393,14 @@ export default function EditorPage() {
           },
         );
 
-        const tiktokUrl = `https://www.tiktok.com/@user/video/${result.id}`;
-
         await db.videos.update(video.id, {
-          tiktokId: result.id,
-          tiktokUrl,
+          tiktokId: result.publishId,
           status: 'uploaded',
           uploadedAt: new Date(),
           updatedAt: new Date(),
         });
 
-        setAlerts(prev => [...prev, `"${video.title}" publicado no TikTok! ${tiktokUrl}`]);
+        setAlerts(prev => [...prev, `"${video.title}" enviado para caixa de entrada do TikTok! Revise e publique no app do TikTok.`]);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Erro ao publicar no TikTok';
         await db.videos.update(video.id, { status: 'failed', errorMessage: msg, updatedAt: new Date() });
@@ -438,8 +433,34 @@ export default function EditorPage() {
     await loadVideos();
   };
 
-  const openPreview = (video: Video) => setPreviewVideo(video);
-  const closePreview = () => setPreviewVideo(null);
+  const openPreview = (video: Video) => {
+    setModalTitle(video.title);
+    setModalDescription(video.description || '');
+    setModalTags(video.tags?.join(', ') || '');
+    setModalDirty(false);
+    setPreviewVideo(video);
+  };
+
+  const closePreview = async () => {
+    if (modalDirty) {
+      if (!confirm('Há alterações não salvas. Deseja realmente descartá-las?')) return;
+    }
+    setPreviewVideo(null);
+    setModalDirty(false);
+    await loadVideos();
+  };
+
+  const saveAndClosePreview = async () => {
+    if (!previewVideo?.id) return;
+    await autoSave(previewVideo.id, {
+      title: modalTitle,
+      description: modalDescription,
+      tags: modalTags.split(',').map(t => t.trim()).filter(Boolean),
+    });
+    setPreviewVideo(null);
+    setModalDirty(false);
+    await loadVideos();
+  };
 
   const statusBadge = (status: string) => {
     const styles: Record<string, string> = {
@@ -542,11 +563,6 @@ export default function EditorPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <button onClick={() => handleSave()} disabled={modified.size === 0}
-                className="px-8 py-3 text-xs font-black bg-white/5 border border-white/10 text-white rounded-full hover:bg-white/10 hover:border-white/20 transition-all flex items-center gap-3 disabled:opacity-30 uppercase tracking-widest">
-                <span className="material-symbols-outlined text-sm">{saving ? 'sync' : 'check_circle'}</span>
-                {saving ? 'Gravando...' : 'Aplicar Local'}
-              </button>
               <button onClick={handlePublishSelected} disabled={publishing !== null || selected.length === 0}
                 className="px-10 py-3 text-xs font-black bg-gradient-to-br from-rose-600 to-orange-500 text-white rounded-full shadow-xl shadow-rose-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-3 disabled:opacity-30 uppercase tracking-widest">
                 <span className="material-symbols-outlined text-sm">publish</span>Publicar ({selected.length})
@@ -667,7 +683,7 @@ export default function EditorPage() {
                           {/* Col 2: Vídeo info */}
                           <div className="p-4 border-r border-white/5 flex gap-4 min-w-0">
                             <div className="w-32 aspect-video rounded-xl bg-slate-900 shrink-0 relative overflow-hidden group/thumb border border-white/5 cursor-pointer"
-                               onClick={() => setPreviewVideo(video)}>
+                               onClick={() => openPreview(video)}>
                               {isPublishing ? (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 backdrop-blur-sm">
                                   <span className="material-symbols-outlined text-rose-500 animate-spin text-xl">sync</span>
@@ -688,14 +704,18 @@ export default function EditorPage() {
                               )}
                             </div>
                             <div className="flex-1 flex flex-col justify-between py-1 min-w-0">
-                              <input data-field="title" 
+                              <input data-field="title"
                                 className="w-full bg-transparent border-none text-base font-bold text-white focus:ring-1 focus:ring-rose-500/30 rounded px-1 -ml-1 truncate hover:text-rose-400 transition-colors"
-                                defaultValue={video.title} onChange={() => markModified(video.id!)} disabled={isPublishing} />
+                                defaultValue={video.title}
+                                onChange={e => debouncedSave(video.id!, { title: e.target.value })}
+                                disabled={isPublishing} />
                               
                               <div className="flex items-center gap-3">
-                                <select data-field="category" 
+                                <select data-field="category"
                                   className="bg-transparent border-none text-[10px] font-black uppercase tracking-widest text-slate-500 focus:ring-0 cursor-pointer hover:text-white transition-colors"
-                                  defaultValue={video.category || ''} onChange={() => markModified(video.id!)} disabled={isPublishing}>
+                                  defaultValue={video.category || ''}
+                                  onChange={e => { autoSave(video.id!, { category: e.target.value }); }}
+                                  disabled={isPublishing}>
                                   <option value="">Categoria</option>
                                   <option value="gaming">Games</option>
                                   <option value="technology">Tecnologia</option>
@@ -704,18 +724,22 @@ export default function EditorPage() {
                                   <option value="music">Música</option>
                                 </select>
                                 <div className="h-3 w-[1px] bg-white/10" />
-                                <input data-field="scheduled" type="datetime-local" 
+                                <input data-field="scheduled" type="datetime-local"
                                   className="bg-transparent border-none text-[10px] font-mono font-bold text-slate-500 focus:ring-0 cursor-pointer hover:text-white transition-colors"
-                                  defaultValue={formatScheduled(video.scheduledAt)} onChange={() => markModified(video.id!)} disabled={isPublishing} />
+                                  defaultValue={formatScheduled(video.scheduledAt)}
+                                  onChange={e => { autoSave(video.id!, { scheduledAt: e.target.value ? new Date(e.target.value) : undefined }); }}
+                                  disabled={isPublishing} />
                               </div>
                             </div>
                           </div>
 
                           {/* Col 3: Descrição */}
                           <div className="p-4 border-r border-white/5">
-                            <textarea data-field="description" 
+                            <textarea data-field="description"
                               className="w-full h-full bg-transparent border-none text-xs text-slate-400 focus:ring-1 focus:ring-rose-500/20 rounded p-1 resize-none font-light leading-relaxed scrollbar-hide"
-                              defaultValue={video.description} onChange={() => markModified(video.id!)} placeholder="Nota de publicação..." disabled={isPublishing} />
+                              defaultValue={video.description}
+                              onChange={e => debouncedSave(video.id!, { description: e.target.value })}
+                              placeholder="Nota de publicação..." disabled={isPublishing} />
                           </div>
 
                           {/* Col 4: Status */}
@@ -737,7 +761,7 @@ export default function EditorPage() {
                                 const current = videoTargets[video.id!] || 'youtube';
                                 const next = current === 'youtube' ? 'tiktok' : current === 'tiktok' ? 'both' : 'youtube';
                                 setVideoTargets(prev => ({ ...prev, [video.id!]: next }));
-                                markModified(video.id!);
+                                autoSave(video.id!, { publishTarget: next });
                               }} disabled={isPublishing}
                                 className={`w-8 h-8 flex items-center justify-center rounded-full text-xs transition-all ${(videoTargets[video.id!] || 'youtube') === 'tiktok' ? 'bg-[#ff0050]/10 text-[#ff0050]' : (videoTargets[video.id!] || 'youtube') === 'both' ? 'bg-gradient-to-br from-rose-500/10 to-[#ff0050]/10 text-white' : 'bg-white/5 text-slate-500 hover:text-rose-500'}`}
                                 title={(videoTargets[video.id!] || 'youtube') === 'youtube' ? 'YouTube' : (videoTargets[video.id!] || 'youtube') === 'tiktok' ? 'TikTok' : 'YouTube + TikTok'}>
@@ -753,7 +777,7 @@ export default function EditorPage() {
 
                           {/* Col 6: Ações */}
                           <div className="p-4 flex items-center justify-center gap-2">
-                            <button onClick={() => setPreviewVideo(video)}
+                            <button onClick={() => openPreview(video)}
                               className="w-9 h-9 flex items-center justify-center rounded-full bg-white/5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-500 transition-all"
                               title="Visualizar Asset">
                               <span className="material-symbols-outlined text-lg">play_circle</span>
@@ -793,23 +817,7 @@ export default function EditorPage() {
                     <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Selected</span>
                     <span className="text-lg font-bold text-rose-500">{selected.length}</span>
                   </div>
-                  {modified.size > 0 && (
-                    <>
-                      <div className="h-8 w-[1px] bg-white/5" />
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">Pending Sync</span>
-                        <span className="text-lg font-bold text-orange-400">{modified.size}</span>
-                      </div>
-                    </>
-                  )}
                 </div>
-                {modified.size > 0 && (
-                  <button onClick={handleSave} disabled={saving}
-                    className="flex items-center gap-4 bg-gradient-to-br from-rose-600 to-orange-500 text-white font-black px-10 py-3.5 rounded-2xl shadow-xl shadow-rose-500/30 hover:scale-105 active:scale-95 transition-all disabled:opacity-50 uppercase tracking-[0.2em] text-xs">
-                    <span className="material-symbols-outlined">{saving ? 'sync' : 'save'}</span>
-                    {saving ? 'Gravando Cluster...' : 'Confirmar Alterações'}
-                  </button>
-                )}
               </footer>
             </>
           )}
@@ -826,27 +834,29 @@ export default function EditorPage() {
       />
 
       {/* Preview Modal */}
-      {previewVideo && (
+      {previewVideo && (() => {
+        const video = previewVideo;
+        return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-950/95 animate-in fade-in duration-300" onClick={closePreview}>
           <div className="bg-slate-900 rounded-[3rem] border border-white/10 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl animate-in zoom-in-95 duration-300" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-8 border-b border-white/5">
               <div className="space-y-1">
                 <span className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-500">Video Asset Preview</span>
-                <h3 className="font-heading text-2xl font-black text-white truncate max-w-2xl">{previewVideo.title}</h3>
+                <h3 className="font-heading text-2xl font-black text-white truncate max-w-2xl">{modalTitle || video.title}</h3>
               </div>
-              <button onClick={closePreview} className="w-12 h-12 flex items-center justify-center bg-white/5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-all">
+              <button onClick={closePreview} className="w-12 h-12 flex items-center justify-center bg-white/5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-all shrink-0">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
-            <div className="p-8 flex gap-8 overflow-auto no-scrollbar">
+            <div className="flex-1 p-8 flex gap-8 overflow-auto no-scrollbar">
               <div className="flex-[3] space-y-6">
                 <div className="aspect-video rounded-3xl overflow-hidden bg-slate-900 border border-white/5 shadow-2xl">
-                  {objectUrls[previewVideo.id!] ? (
-                    <video key={objectUrls[previewVideo.id!]} controls className="w-full h-full object-contain">
-                      <source src={objectUrls[previewVideo.id!]} />
+                  {objectUrls[video.id!] ? (
+                    <video key={objectUrls[video.id!]} controls className="w-full h-full object-contain">
+                      <source src={objectUrls[video.id!]} />
                     </video>
-                  ) : previewVideo.youtubeId ? (
-                    <iframe src={`https://www.youtube-nocookie.com/embed/${previewVideo.youtubeId}`} className="w-full h-full" allowFullScreen />
+                  ) : video.youtubeId ? (
+                    <iframe src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}`} className="w-full h-full" allowFullScreen />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center gap-4 text-slate-700">
                       <span className="material-symbols-outlined text-6xl">videocam_off</span>
@@ -855,10 +865,22 @@ export default function EditorPage() {
                   )}
                 </div>
                 <div className="bg-white/5 p-6 rounded-3xl border border-white/5">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">Metadata Content</h4>
-                  <p className="text-sm text-slate-300 leading-relaxed font-light scrollbar-hide max-h-40 overflow-auto">
-                    {previewVideo.description || <span className="italic opacity-30">No description provided for this asset...</span>}
-                  </p>
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">Título</h4>
+                  <input
+                    className="w-full bg-transparent border border-white/10 rounded-2xl px-5 py-3 text-base font-bold text-white focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 outline-none transition-all"
+                    value={modalTitle}
+                    onChange={e => { setModalTitle(e.target.value); setModalDirty(true); }}
+                  />
+                </div>
+                <div className="bg-white/5 p-6 rounded-3xl border border-white/5">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-4">Descrição</h4>
+                  <textarea
+                    className="w-full bg-transparent border border-white/10 rounded-2xl px-5 py-3 text-sm text-slate-300 leading-relaxed font-light focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 outline-none resize-none scrollbar-hide"
+                    value={modalDescription}
+                    onChange={e => { setModalDescription(e.target.value); setModalDirty(true); }}
+                    rows={6}
+                    placeholder="No description provided for this asset..."
+                  />
                 </div>
               </div>
               
@@ -867,40 +889,43 @@ export default function EditorPage() {
                   <div>
                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-2">Sync Point</label>
                     <div className="flex items-center gap-3">
-                      <span className={`w-3 h-3 rounded-full ${previewVideo.status === 'uploaded' ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]' : 'bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]'}`} />
-                      <span className="text-xs font-black text-white uppercase tracking-wider">{statusLabel[previewVideo.status]}</span>
+                      <span className={`w-3 h-3 rounded-full ${video.status === 'uploaded' ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]' : 'bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]'}`} />
+                      <span className="text-xs font-black text-white uppercase tracking-wider">{statusLabel[video.status]}</span>
                     </div>
                   </div>
                   <div>
                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-2">Transmission Date</label>
                     <p className="text-sm font-mono font-bold text-white">
-                      {previewVideo.scheduledAt ? previewVideo.scheduledAt.toLocaleString('pt-BR') : 'Immediate Release'}
+                      {video.scheduledAt ? video.scheduledAt.toLocaleString('pt-BR') : 'Immediate Release'}
                     </p>
                   </div>
-                  {previewVideo.tags && (
-                    <div>
-                      <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-3">Index Tags</label>
-                      <div className="flex flex-wrap gap-2">
-                        {previewVideo.tags.map(t => (
-                          <span key={t} className="px-3 py-1 bg-white/5 border border-white/5 rounded-lg text-[10px] font-bold text-slate-400 capitalize">{t}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  <div>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-3">Index Tags</label>
+                    <input
+                      className="w-full bg-transparent border border-white/10 rounded-xl px-4 py-3 text-[11px] font-bold text-slate-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 outline-none transition-all"
+                      value={modalTags}
+                      onChange={e => { setModalTags(e.target.value); setModalDirty(true); }}
+                      placeholder="tag1, tag2, tag3"
+                    />
+                  </div>
                 </div>
-                
-                {previewVideo.youtubeUrl && (
-                  <a href={previewVideo.youtubeUrl} target="_blank" rel="noopener noreferrer" 
-                    className="flex items-center justify-center gap-3 w-full py-4 bg-gradient-to-br from-rose-600 to-orange-500 rounded-2xl text-xs font-black text-white uppercase tracking-widest shadow-xl shadow-rose-500/20 hover:scale-[1.02] transition-all">
-                    <span className="material-symbols-outlined text-sm">open_in_new</span>
-                    View on YouTube
-                  </a>
-                )}
               </div>
+            </div>
+            <div className="flex items-center justify-end gap-4 p-6 border-t border-white/5">
+              <button onClick={closePreview}
+                className="px-8 py-3 text-xs font-black text-slate-400 hover:text-white transition-colors uppercase tracking-widest">
+                Cancelar
+              </button>
+              <button onClick={saveAndClosePreview}
+                className="flex items-center gap-3 px-10 py-3 bg-gradient-to-br from-rose-600 to-orange-500 text-white rounded-full text-xs font-black uppercase tracking-widest shadow-lg shadow-rose-500/20 hover:scale-105 active:scale-95 transition-all">
+                <span className="material-symbols-outlined text-sm">check</span>
+                Salvar
+              </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

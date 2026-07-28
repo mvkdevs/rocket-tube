@@ -21,6 +21,10 @@ export function hasToken(): boolean {
   return !!getToken();
 }
 
+export function hasGoogleAccount(): boolean {
+  return !!getToken();
+}
+
 class YouTubeError extends Error {
   code: string;
   constructor(message: string, code: string) {
