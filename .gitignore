@@ -11,3 +11,9 @@ uploads/
 
 .vercel
 .opencode/*
+
+# logs de sync do agente
+agent/sync/logs/
+
+# mockups salvos do navegador (testes locais do content script)
+mvkBrain/*.html
