@@ -180,10 +180,15 @@ Este sistema substitui as tasks 2.11-2.16 anteriores. O novo escopo integra:
 | 2.13 | Salvar thumbnailFile + thumbnailTimestamp no IndexedDB | Pendente | Nova versão do db.ts |
 | 2.14 | Botão "Escolher Frame" na grade + fallback para 1s | Pendente | |
 | **Fase 2 — Extensão Chrome** | | |
-| 2.15 | Scaffold WXT + content script YouTube | Pendente | Detecta youtube.com/watch |
-| 2.16 | Content script TikTok | Pendente | Detecta tiktok.com/@*/video/* |
-| 2.17 | Popup UI (lista de vídeos + botão "Gerar Thumbnails") | Pendente | |
-| 2.18 | Background worker + fila de geração | Pendente | |
+| 2.15 | Scaffold WXT + background lê IndexedDB do web app | ✅ | chrome.scripting.executeScript |
+| 2.16 | Side Panel UI (lista de vídeos + status + botão placeholder) | ✅ | React + WXT |
+| 2.17 | Build + Instalador (PowerShell + .bat) | ✅ | |
+| 2.18 | API Bridge no web app (`/api/extension/[...path]`) | ✅ | |
+| 2.19 | Content script flow.ts (automação Google Flow) | Pendente | labs.google/fx/pt/tools/flow |
+| 2.20 | Botão "Gerar Thumbnail" funcional (abrir Flow + pipeline) | Pendente | |
+| 2.21 | Fila de geração no background | Pendente | |
+| 2.22 | Engine de Prompt Mestre | Pendente | |
+| | **Nota:** A extensão NÃO detecta YouTube/TikTok. Os vídeos são lidos do IndexedDB do próprio RocketTube. | | |
 | **Fase 3 — Google Flow Automation** | | |
 | 2.19 | Content script flow.ts para labs.google/fx/pt/tools/flow | Pendente | Automatiza UI do Flow |
 | 2.20 | Engine de Prompt Mestre (template) | Pendente | A definir em sessão futura |
@@ -192,6 +197,25 @@ Este sistema substitui as tasks 2.11-2.16 anteriores. O novo escopo integra:
 | 2.22 | Bridge extensão ↔ web app (postMessage / chrome.runtime) | Pendente | |
 | 2.23 | Hook useThumbnailReceiver + auto-incorporação no IndexedDB | Pendente | |
 | 2.24 | Badge "IA" na grade para thumbs geradas por IA | Pendente | |
+
+### Tasks futuras — Editor de Vídeo 🎬 (Prioridade: 🔴 Alta)
+> Documento mestre detalhado: `.opencode/agent-memory/tasks/task-04-video-editor.md`
+> **Engine:** FFmpeg.wasm no browser (100% local) | **Alvo:** Shorts/Clipes ≤3min
+> **Legendas:** duplo caminho — soft (YouTube `captions.insert`) ou queimada (TikTok/Shorts)
+
+| # | Tarefa | Status | Deps | Obs |
+|---|--------|--------|------|-----|
+| 2.25 | Setup deps (`@ffmpeg/ffmpeg` + `@ffmpeg/core`) + loader lazy `lib/ffmpeg.ts` + checkpoint filtro `subtitles` | Pendente | — | Validar libass; fallback drawtext/canvas+overlay |
+| 2.26 | Rota `/video-editor` + shell da página + ffmpeg-loader (progresso WASM) | Pendente | 2.25 | `dynamic ssr:false` obrigatório |
+| 2.27 | Timeline + trim (marcadores I/O, alças in/out, preview loop) | Pendente | 2.26 | |
+| 2.28 | Transformações: velocidade (0.5–4x), rotação, mirror, crop 9:16 | Pendente | 2.27 | atempo em cascata >2x |
+| 2.29 | Painel de áudio: mudo + volume | Pendente | 2.27 | |
+| 2.30 | Pipeline de export (filter_complex → concat → IndexedDB) + progresso real | Pendente | 2.28, 2.29 | Substitui `file`, regenera thumb, status→draft |
+| 2.31 | Editor SRT (grid, import/export .srt, preview ao vivo) | Pendente | 2.27 | |
+| 2.32 | Legenda soft (`captions.insert` no youtube.ts) + queimada (subtitles/drawtext) | Pendente | 2.30, 2.31 | Não bloqueia publish em erro |
+| 2.33 | Integração: botão "✂️ Editar vídeo" na grade + publish dispara captions | Pendente | 2.30, 2.32 | |
+| 2.34 | Testes manuais completos + correções | Pendente | 2.33 | Script no task doc §6 |
+| 2.35 | Docs (session-context, todo, backlog) | Pendente | 2.34 | |
 
 ### Critérios de Sucesso
 - Setup Wizard concluído em < 5 minutos

@@ -37,7 +37,7 @@
 ## Fase Atual: App Web Dashboard (Next.js)
 
 **Início:** 22/05/2026 - 12:12:47
-**Progresso:** 74% (17/23 tarefas)
+**Progresso:** 83% (19/23 tarefas)
 
 **Nota:** Upload, edição e agendamento funcionando localmente. YouTube publish feito do frontend via API Key do usuário. Módulo Queue (BullMQ) adiado.
 
@@ -74,11 +74,12 @@
 ### Tasks pendentes — Alta Prioridade
 | # | Tarefa | Status | Prioridade | Obs |
 |---|--------|--------|------------|-----|
-| 2.19 | Extração de frames do vídeo para thumbnail | Pendente | 🔴 Alta | Usar video+canvas API |
+| 2.19 | Extração de frames do vídeo para thumbnail | ✅ | 🔴 Alta | `frame-picker-dialog.tsx` com scrubber + canvas + orientation detection |
 | 2.20 | Editor básico de thumbnail (texto, filtros, recorte) | Pendente | 🔴 Alta | Canvas API |
 | 2.21 | Sistema de templates de thumbnail | Pendente | 🔴 Alta | Templates em IndexedDB |
-| 2.22 | Geração de thumbnail via IA | Pendente | 🔴 Alta | Replicate / Stability AI |
-| 2.23 | Salvamento local + envio da thumbnail junto ao vídeo | Pendente | 🔴 Alta | Export blob + setThumbnail |
+| 2.22 | Geração de thumbnail via IA | Pendente | 🔴 Alta | Google Flow (estratégia documentada) |
+| 2.23 | Salvamento local + envio da thumbnail junto ao vídeo | ✅ | 🔴 Alta | Blob no IndexedDB + `setThumbnail()` via YouTube API |
+| 2.24 | Bugfix: `setThumbnail()` não era chamado no upload inicial | ✅ | 🔴 Alta | Corrigido em 29/07/2026 — `setThumbnail()` adicionado após `uploadVideo()` |
 
 ---
 
@@ -107,4 +108,4 @@
 
 ---
 
-*Última atualização: 11/07/2026*
+*Última atualização: 29/07/2026*
