@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3000 --hostname 0.0.0.0",
-    "prebuild": "if [ -d ../../extensions/rocketube ]; then cd ../../extensions/rocketube && pnpm install --frozen-lockfile --prefer-offline && pnpm build; fi",
+    "prebuild": "node scripts/prebuild-extension.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
