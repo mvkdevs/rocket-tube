@@ -7,7 +7,26 @@ import { tiktok, hasTikTokToken } from '@/lib/tiktok';
 import { useAuth } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 import { SmartScheduleDialog } from '@/components/smart-schedule-dialog';
+import { FramePickerDialog } from '@/components/frame-picker-dialog';
 import type { SmartSlot } from '@/lib/utils';
+
+async function detectVideoDimensions(file: File): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.muted = true;
+    const url = URL.createObjectURL(file);
+    video.src = url;
+    video.addEventListener('loadedmetadata', () => {
+      URL.revokeObjectURL(url);
+      resolve({ width: video.videoWidth, height: video.videoHeight });
+    });
+    video.addEventListener('error', () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Failed to detect video dimensions'));
+    });
+  });
+}
 
 async function generateVideoThumbnail(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
@@ -79,6 +98,7 @@ export default function EditorPage() {
   const saveTimers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const [bulkAction, setBulkAction] = useState<'tags' | 'category' | 'schedule' | 'platform' | null>(null);
   const [showSmartDialog, setShowSmartDialog] = useState(false);
+  const [framePickerVideoId, setFramePickerVideoId] = useState<number | null>(null);
   const [bulkTagValue, setBulkTagValue] = useState('');
   const [bulkCategoryValue, setBulkCategoryValue] = useState('');
   const [bulkDateValue, setBulkDateValue] = useState('');
@@ -185,6 +205,14 @@ export default function EditorPage() {
             })
             .catch(() => {});
         }
+        if (v.id !== undefined && v.file && !v.videoWidth && !v.videoHeight) {
+          detectVideoDimensions(v.file)
+            .then(async ({ width, height }) => {
+              await db.videos.update(v.id!, { videoWidth: width, videoHeight: height, updatedAt: new Date() });
+              setGridKey(prev => prev + 1);
+            })
+            .catch(() => {});
+        }
       }
     } catch { setVideos([]); }
     setLoading(false);
@@ -204,10 +232,21 @@ export default function EditorPage() {
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
 
+    // Escuta evento de thumbnail gerada pela extensao
+    const handleThumbUpdate = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      loadVideos();
+      if (detail?.source === 'ai') {
+        setAlerts(prev => [...prev, `Thumbnail gerada por IA para o vídeo #${detail.videoId}!`]);
+      }
+    };
+    window.addEventListener('rocketube-thumbnail-update', handleThumbUpdate);
+
     return () => {
       Object.values(objectUrlsRef.current).forEach(URL.revokeObjectURL);
       Object.values(thumbUrlsRef.current).forEach(URL.revokeObjectURL);
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('rocketube-thumbnail-update', handleThumbUpdate);
     };
   }, [isLoggedIn, router]);
 
@@ -323,6 +362,11 @@ export default function EditorPage() {
         );
 
         const youtubeUrl = `https://www.youtube.com/watch?v=${result.id}`;
+
+        if (video.thumbnailFile) {
+          await youtube.setThumbnail(result.id, video.thumbnailFile).catch(() => {});
+        }
+
         const videoDetails = await youtube.getVideoStats(result.id);
         const thumbUrl = videoDetails?.snippet?.thumbnails?.default?.url || `https://img.youtube.com/vi/${result.id}/mqdefault.jpg`;
 
@@ -682,8 +726,14 @@ export default function EditorPage() {
 
                           {/* Col 2: Vídeo info */}
                           <div className="p-4 border-r border-white/5 flex gap-4 min-w-0">
-                            <div className="w-32 aspect-video rounded-xl bg-slate-900 shrink-0 relative overflow-hidden group/thumb border border-white/5 cursor-pointer"
-                               onClick={() => openPreview(video)}>
+                            <div className="w-32 rounded-xl bg-slate-900 shrink-0 relative overflow-hidden group/thumb border border-white/5 cursor-pointer"
+                              style={{ aspectRatio: video.videoWidth && video.videoHeight ? `${video.videoWidth}/${video.videoHeight}` : video.thumbnailWidth && video.thumbnailHeight ? `${video.thumbnailWidth}/${video.thumbnailHeight}` : '16/9' }}
+                              onClick={() => openPreview(video)}>
+                              {video.aiGenerated && (
+                                <div className="absolute top-1 left-1 z-10 px-1.5 py-0.5 bg-gradient-to-r from-rose-600 to-orange-500 rounded text-[8px] font-black text-white uppercase tracking-wider shadow-lg">
+                                  IA
+                                </div>
+                              )}
                               {isPublishing ? (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 backdrop-blur-sm">
                                   <span className="material-symbols-outlined text-rose-500 animate-spin text-xl">sync</span>
@@ -697,10 +747,20 @@ export default function EditorPage() {
                                 </div>
                               )}
                               {!isPublishing && (
-                                <button onClick={(e) => { e.stopPropagation(); handleThumbnailUpload(video.id!); }}
-                                  className="absolute inset-0 flex items-center justify-center bg-black/60 transition-all opacity-0 group-hover/thumb:opacity-100 backdrop-blur-sm">
-                                  <span className="material-symbols-outlined text-white text-lg">{video.thumbnailUrl ? 'edit' : 'add_photo'}</span>
-                                </button>
+                                <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/60 transition-all opacity-0 group-hover/thumb:opacity-100 backdrop-blur-sm">
+                                  {video.file && (
+                                    <button onClick={(e) => { e.stopPropagation(); setFramePickerVideoId(video.id!); }}
+                                      className="w-9 h-9 flex items-center justify-center rounded-full bg-gradient-to-br from-rose-600 to-orange-500 text-white shadow-lg shadow-rose-500/30 hover:scale-110 transition-all"
+                                      title="Escolher Frame">
+                                      <span className="material-symbols-outlined text-lg">choose</span>
+                                    </button>
+                                  )}
+                                  <button onClick={(e) => { e.stopPropagation(); handleThumbnailUpload(video.id!); }}
+                                    className="w-9 h-9 flex items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30 transition-all"
+                                    title="Upload de Imagem">
+                                    <span className="material-symbols-outlined text-lg">{video.thumbnailUrl ? 'edit' : 'add_photo'}</span>
+                                  </button>
+                                </div>
                               )}
                             </div>
                             <div className="flex-1 flex flex-col justify-between py-1 min-w-0">
@@ -832,6 +892,36 @@ export default function EditorPage() {
         videos={videos.filter(v => selected.includes(v.id!))}
         onConfirm={handleSmartSchedule}
       />
+
+      {/* Frame Picker Dialog */}
+      {framePickerVideoId !== null && (() => {
+        const video = videos.find(v => v.id === framePickerVideoId);
+        if (!video?.file) return null;
+        return (
+          <FramePickerDialog
+            open={true}
+            onClose={() => setFramePickerVideoId(null)}
+            file={video.file}
+            onConfirm={async (blob, timestamp, width, height) => {
+              const thumbFile = new File([blob], 'thumbnail.jpg', { type: 'image/jpeg' });
+              await db.videos.update(framePickerVideoId, {
+                thumbnailFile: thumbFile,
+                thumbnailUrl: '',
+                thumbnailTimestamp: timestamp,
+                thumbnailWidth: width,
+                thumbnailHeight: height,
+                videoWidth: width,
+                videoHeight: height,
+                updatedAt: new Date(),
+              });
+              const url = URL.createObjectURL(thumbFile);
+              setThumbUrls(prev => ({ ...prev, [framePickerVideoId]: url }));
+              setFramePickerVideoId(null);
+              setAlerts(prev => [...prev, 'Frame selecionado com sucesso!']);
+            }}
+          />
+        );
+      })()}
 
       {/* Preview Modal */}
       {previewVideo && (() => {

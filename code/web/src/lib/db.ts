@@ -12,6 +12,11 @@ export interface Video {
   fileSize?: number;
   thumbnailFile?: File;
   thumbnailUrl?: string;
+  thumbnailTimestamp?: number;
+  thumbnailWidth?: number;
+  thumbnailHeight?: number;
+  videoWidth?: number;
+  videoHeight?: number;
   youtubeUrl?: string;
   tiktokUrl?: string;
   category?: string;
@@ -23,6 +28,7 @@ export interface Video {
   completedAt?: Date;
   errorMessage?: string;
   type?: 'video' | 'short' | 'live';
+  aiGenerated?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -74,6 +80,13 @@ db.version(2).stores({
 });
 
 db.version(4).stores({
+  videos: '++id, youtubeId, tiktokId, status, scheduledAt, createdAt',
+  scheduleRules: '++id, enabled',
+  apiKeys: '++id, name',
+  cache: '++id, &key',
+});
+
+db.version(5).stores({
   videos: '++id, youtubeId, tiktokId, status, scheduledAt, createdAt',
   scheduleRules: '++id, enabled',
   apiKeys: '++id, name',
