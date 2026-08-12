@@ -1,0 +1,22 @@
+{
+  "name": "rocketube-extension",
+  "version": "0.4.14",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt zip && node build-installer.cjs",
+    "zip": "wxt zip"
+  },
+  "dependencies": {
+    "dexie": "^4.4.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0",
+    "wxt": "^0.21.2"
+  }
+}
