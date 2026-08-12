@@ -93,7 +93,7 @@
 | 2.10 | YouTube API `categoryId` precisa ser string numérica (`"20"`), não label. |
 | 2.11 | `publishAt` exige `privacyStatus: 'private'` e data futura. |
 | 2.12 | Sidebar usa estado `expanded` com CSS diferente por breakpoint. |
-| 2.TT | **⚠️ WORKAROUND TEMPORÁRIO — TikTok OAuth via ngrok.** Enquanto testamos via ngrok, o redirect URI do TikTok foi forçado para `http://localhost:3000/auth/tiktok/callback` via `.env` (`NEXT_PUBLIC_TIKTOK_REDIRECT_URI`). Usa o parâmetro `state` do OAuth para redirecionar o popup de volta ao ngrok com os tokens. **Rollback:** remover as linhas `TIKTOK_REDIRECT_URI` do `.env` e reverter `lib/tiktok.ts` para usar `window.location.origin`. 🔧 |
+| 2.TT | ~~Workaround TikTok OAuth via ngrok~~ ✅ **Rollback concluído em 11/08/2026.** `NEXT_PUBLIC_TIKTOK_REDIRECT_URI`/`TIKTOK_REDIRECT_URI` removidos do `.env`; o redirect agora usa `window.location.origin` (client) e `request.url.origin` (server). ⚠️ Lembrete: adicionar o domínio real (localhost:3000 ou Vercel) nos redirect URIs do TikTok Dev Portal. |
 
 ---
 

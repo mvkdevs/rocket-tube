@@ -21,7 +21,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'TIKTOK_CLIENT_SECRET não configurado' }, { status: 500 });
     }
 
-    // ⚠️ WORKAROUND: Forçado para localhost (ngrok). Reverter para `${new URL(request.url).origin}/auth/tiktok/callback`
     const redirectUri = process.env.TIKTOK_REDIRECT_URI || `${new URL(request.url).origin}/auth/tiktok/callback`;
     const params = new URLSearchParams({
       client_key: clientKey,
