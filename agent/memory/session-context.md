@@ -9,10 +9,10 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Data** | 28/07/2026 |
+| **Data** | 29/07/2026 |
 | **Agente** | OpenCode |
-| **Foco** | Documentação da estratégia Thumbnail Flow (Frame Picker + Extensão + Google Flow) |
-| **Próximo passo** | Implementar Fase 1 — Frame Picker Dialog |
+| **Foco** | Correção: thumbnail personalizada não era enviada no upload inicial. Auditoria completa de progresso. |
+| **Próximo passo** | Implementar Editor de Thumbnail (2.20) |
 
 ---
 
@@ -22,7 +22,7 @@
 |---------|--------|
 | **Fase 0 (Setup Monorepo)** | ✅ Concluída |
 | **Fase 1 (API NestJS)** | ✅ Concluída |
-| **Fase 2 (App Web Next.js)** | 🟡 ~85% (wizard pronto, thumbnail flow documentado, aguardando implementação) |
+| **Fase 2 (App Web Next.js)** | 🟡 ~83% (Frame Picker implementado, setThumbnail corrigido no upload) |
 | **Fase 3 (Landing Page)** | ⏳ Pendente |
 
 ---
@@ -31,17 +31,18 @@
 
 | Commit | Descrição |
 |--------|-----------|
+| `1330b24` | docs: estrategia thumbnail flow documentada - frame picker, extensao chrome, automacao google flow |
+| `696da31` | docs: atualiza session-context, backlog e todo - wizard concluido, tasks de thumbnail adicionadas |
 | `d73c095` | feat: tiktok auth v2 (PKCE + proxy), wizard redesign, dashboards separados, multi-provider auth |
 | `f870bb7` | feat: tiktok integration - auth, api module, settings, cross-publish editor |
 | `88326ca` | feat: legal/public pages (terms, privacy, features, pricing) + visibility field + fix voltar links |
 | `79fdc39` | feat: session 26/06 - dashboard pagination, calendar view, portuguese translate, hero-gradient fix |
 | `5973bce` | feat: replace hero-gradient with tailwind native gradient classes |
-| `a0c203c` | add root vercel.json with rootDirectory: code/web |
-| `662673b` | remove workspace dependencies: each project is now independent |
 
 ## Uncommitted Changes (sessão atual)
 
-Nenhum — todos os changes foram commitados.
+- `editor/page.tsx`: Adicionado `setThumbnail()` no branch de upload inicial (antes só existia no update)
+- Arquivos de memória/documentação atualizados
 
 ---
 
@@ -75,6 +76,14 @@ Paleta migrada para Material Design 3 dark mode:
 ---
 
 ## Últimas Features Implementadas
+
+### Sessão 29/07/2026
+- **Bugfix: Thumbnail personalizada não era enviada no upload inicial** — `setThumbnail()` estava ausente no branch `needsYTUpload` do `editor/page.tsx`, fazendo o YouTube usar thumbnail auto-gerada. Corrigido adicionando chamada após `uploadVideo()`.
+- **Auditoria completa de progresso** — Verificação de todas as 47 tasks do projeto. Discrepâncias encontradas:
+  - Frame Picker Dialog já estava implementado mas documentado como pendente ✅
+  - `.env` no git já havia sido removido mas ainda constava como risco 🔴
+  - Progresso real é ~83% (não 91% como documentado)
+- **Correção da estratégia da extensão** — Documentação incorreta dizia que a extensão detecta YouTube/TikTok. Na verdade, ela lê vídeos do IndexedDB do próprio RocketTube e automatiza apenas o Google Flow. Documento `thumbnail-flow-strategy.md` reescrito.
 
 ### Sessão 28/07/2026
 - **Estratégia Thumbnail Flow documentada:** `agent/memory/thumbnail-flow-strategy.md`
@@ -127,8 +136,9 @@ Paleta migrada para Material Design 3 dark mode:
 
 - Upload + edição + agendamento são **100% locais** (IndexedDB)
 - Nada é publicado no YouTube diretamente do frontend (depende de confirmação do usuário)
-- Pendências Fase 2: ~~Setup Wizard (2.5)~~ ✅, Thumbnail System (2.11-2.16), Testes E2E (2.9), Segurança .env
+- Pendências Fase 2: ~~Setup Wizard (2.5)~~ ✅, ~~Frame Picker (2.19)~~ ✅, ~~Salvamento local + envio (2.23)~~ ✅, Editor Thumbnail (2.20), Templates (2.21), IA (2.22), Testes E2E (2.9)
 - Estratégia Thumbnail Flow: documentada em `agent/memory/thumbnail-flow-strategy.md` — 4 fases (Frame Picker → Extensão → Flow Automation → Integração)
+- **Bug conhecido:** Preview de vídeo com youtubeId abre player nativo vs iframe (issue #2.10)
 - TikTok integração: parcial — aguardando validação da plataforma para finalizar
 - TikTok OAuth usa PKCE + proxy em `/api/tiktok/proxy` (contorna CORS + expõe tokens do server-side)
 - YouTube API `categoryId` precisa ser string numérica (`"20"`), não label
@@ -138,11 +148,11 @@ Paleta migrada para Material Design 3 dark mode:
 ## Deploy Vercel — Planejado
 
 ### Pendências para publicar
-1. 🚨 **Remover `code/web/.env` do git** — contém `GOOGLE_CLIENT_SECRET` e está trackeado
-2. ~~Commits pendentes~~ ✅ commit `d73c095`
-3. Configurar variáveis de ambiente no dashboard da Vercel
-4. Adicionar domínio Vercel nos redirect URIs do Google Cloud Console + TikTok Dev Portal
-5. Push pro GitHub + conectar na Vercel
+1. ~~Remover `.env` do git~~ ✅ Já resolvido (não está mais trackeado)
+2. Configurar variáveis de ambiente no dashboard da Vercel
+3. Adicionar domínio Vercel nos redirect URIs do Google Cloud Console + TikTok Dev Portal
+4. Push pro GitHub + conectar na Vercel
+5. 🚨 **`vercel.json` está vazio** — precisa de build commands e config
 
 ### Config atual
 - `vercel.json` raiz: `rootDirectory: "code/web"`, `installCommand: "pnpm install --filter @rocket-tube/web"`
@@ -164,4 +174,4 @@ git status
 
 ---
 
-*Última atualização: 28/07/2026*
+*Última atualização: 29/07/2026*
