@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*.local
+
+# extension build output (served via /api/extension/)
+/extension-build/

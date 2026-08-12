@@ -22,6 +22,9 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'RocketTube',
   description: 'Automação de fluxo de trabalho para YouTube',
+  icons: {
+    icon: '/icon.png',
+  },
 };
 
 export default function RootLayout({
